@@ -1,17 +1,17 @@
 /**
- * Aaditya Raj - Portfolio Application (v10.0)
+ * Aaditya Raj - Portfolio Application (v11.0)
  * Clean, lightweight vanilla JS.
  * - Name Swap: Aaditya Raj <-> cholebhature
  * - Tab navigation: home / projects / contact
  * - Clipboard copy buttons
- * - Twinkling glitter background + smooth cursor light effect
+ * - Natural organic ambient star particles & cursor light effect
  */
 
 document.addEventListener('DOMContentLoaded', () => {
   initNameSwap();
   initTabNavigation();
   initClipboardButtons();
-  initMouseTorchAndGlitter();
+  initMouseTorchAndNaturalGlitter();
 });
 
 /* ==========================================================================
@@ -107,16 +107,17 @@ function initClipboardButtons() {
 
       navigator.clipboard.writeText(textToCopy).then(() => {
         btn.classList.add('copied');
-        const originalLabel = btn.querySelector('.copy-label') ? btn.querySelector('.copy-label').textContent : '';
-        if (btn.querySelector('.copy-label')) {
-          btn.querySelector('.copy-label').textContent = 'copied!';
+        const textSpan = btn.querySelector('.copy-text');
+        const originalLabel = textSpan ? textSpan.textContent : '';
+        if (textSpan) {
+          textSpan.textContent = 'copied!';
         }
         showToast(`✓ Copied "${textToCopy}" to clipboard!`);
 
         setTimeout(() => {
           btn.classList.remove('copied');
-          if (btn.querySelector('.copy-label')) {
-            btn.querySelector('.copy-label').textContent = originalLabel || 'copy';
+          if (textSpan) {
+            textSpan.textContent = originalLabel || 'copy';
           }
         }, 1800);
       }).catch(() => {
@@ -127,9 +128,9 @@ function initClipboardButtons() {
 }
 
 /* ==========================================================================
-   4. Mouse Light Effect & Twinkling Glitter Particles
+   4. Natural Organic Ambient Star Dust Particles & Mouse Light Torch
    ========================================================================== */
-function initMouseTorchAndGlitter() {
+function initMouseTorchAndNaturalGlitter() {
   const torch = document.getElementById('cursorGlowLight');
   const canvas = document.getElementById('glitterCanvas');
 
@@ -166,7 +167,7 @@ function initMouseTorchAndGlitter() {
     loopTorch();
   }
 
-  // Glitter Star Twinkle System
+  // Natural Organic Drifting Particles (No abrupt flickering, soft breathing float)
   if (canvas) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -174,7 +175,7 @@ function initMouseTorchAndGlitter() {
     let width = 0;
     let height = 0;
     const particles = [];
-    const COUNT = 36;
+    const COUNT = 28; // Subtle, high quality, non-distracting
 
     function resize() {
       width = window.innerWidth;
@@ -186,34 +187,44 @@ function initMouseTorchAndGlitter() {
       ctx.scale(dpr, dpr);
     }
 
-    class GlitterParticle {
+    class NaturalParticle {
       constructor() {
-        this.reset();
+        this.reset(true);
       }
 
-      reset() {
+      reset(init = false) {
         this.x = Math.random() * width;
-        this.y = Math.random() * height;
-        this.size = Math.random() * 1.6 + 0.6;
-        this.alpha = Math.random() * 0.4 + 0.1;
-        this.twinkleSpeed = (Math.random() * 0.015 + 0.005) * (Math.random() > 0.5 ? 1 : -1);
+        this.y = init ? Math.random() * height : height + 10;
+        this.radius = Math.random() * 1.4 + 0.6;
+        this.speedY = Math.random() * 0.22 + 0.1;
+        this.baseAlpha = Math.random() * 0.35 + 0.15;
+        this.phase = Math.random() * Math.PI * 2;
+        this.pulseFreq = Math.random() * 0.0018 + 0.001;
+        this.driftAmp = Math.random() * 0.4 + 0.2;
       }
 
-      update() {
-        this.alpha += this.twinkleSpeed;
-        if (this.alpha > 0.55) {
-          this.alpha = 0.55;
-          this.twinkleSpeed = -Math.abs(this.twinkleSpeed);
-        } else if (this.alpha < 0.08) {
-          this.alpha = 0.08;
-          this.twinkleSpeed = Math.abs(this.twinkleSpeed);
+      update(time) {
+        this.y -= this.speedY;
+        this.x += Math.sin(this.phase + time * 0.0008) * this.driftAmp;
+
+        // Reset when floating past the top
+        if (this.y < -15) {
+          this.reset(false);
         }
       }
 
-      draw() {
-        ctx.fillStyle = `rgba(240, 235, 225, ${this.alpha})`;
+      draw(time) {
+        // Natural sinusoidal breathing: smooth, gentle, organic
+        const currentAlpha = Math.max(0, this.baseAlpha * (0.65 + 0.35 * Math.sin(this.phase + time * this.pulseFreq)));
+
+        // Soft-edged radial particle (warm champagne / soft amber dust)
+        const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius * 2);
+        grad.addColorStop(0, `rgba(245, 220, 185, ${currentAlpha})`);
+        grad.addColorStop(1, 'rgba(245, 220, 185, 0)');
+
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.arc(this.x, this.y, this.radius * 2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -222,17 +233,20 @@ function initMouseTorchAndGlitter() {
     window.addEventListener('resize', resize, { passive: true });
 
     for (let i = 0; i < COUNT; i++) {
-      particles.push(new GlitterParticle());
+      particles.push(new NaturalParticle());
     }
 
-    function animateGlitter() {
+    let startTime = performance.now();
+    function animateParticles(currentTime) {
+      const elapsed = currentTime - startTime;
       ctx.clearRect(0, 0, width, height);
+
       for (let i = 0; i < particles.length; i++) {
-        particles[i].update();
-        particles[i].draw();
+        particles[i].update(elapsed);
+        particles[i].draw(elapsed);
       }
-      requestAnimationFrame(animateGlitter);
+      requestAnimationFrame(animateParticles);
     }
-    animateGlitter();
+    requestAnimationFrame(animateParticles);
   }
 }
