@@ -3,49 +3,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aaditya Raj (cholebhature) — Indie Game Developer</title>
-  <meta name="description" content="Portfolio of Aaditya Raj (cholebhature) — Indie Game Developer crafting games in Unity & C#. Winner of Just a Hackathon, Geek-N-Jam Best Art Direction, GDAI Student Ambassador.">
-  <meta name="keywords" content="Aaditya Raj, cholebhature, game developer, indie games, unity, c#, portfolio, time traveler, nightmare">
+  <title>Aaditya Raj — Indie Game Developer</title>
+  <meta name="description" content="Portfolio of Aaditya Raj (cholebhature) — Indie Game Developer crafting games in Unity & C#.">
+  <meta name="keywords" content="Aaditya Raj, cholebhature, game developer, indie games, unity, c#">
   <meta name="author" content="Aaditya Raj">
 
   <!-- Open Graph -->
   <meta property="og:title" content="Aaditya Raj — Indie Game Developer">
-  <meta property="og:description" content="Crafting small games with big personality in Unity & C#.">
+  <meta property="og:description" content="Crafting games in Unity & C#.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://cholebhature.me">
 
-  <!-- Instant Font Loading: Plus Jakarta Sans & JetBrains Mono -->
+  <!-- Minimal typography: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:ital,wght@0,500;0,600;0,700;0,800;1,700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=9.0">
+  <link rel="stylesheet" href="css/style.css?v=10.0">
   <link rel="icon" type="image/x-icon" href="assets/images/favicon.ico">
 </head>
 <body>
 
-  <!-- Ambient Cursor Glow Spotlight -->
+  <!-- Ambient Cursor Light Spotlight (Smooth light effect from mouse) -->
   <div id="cursorGlowLight" class="cursor-glow-light" aria-hidden="true"></div>
 
-  <!-- Ambient Star Dust Canvas (Lightweight, 60fps ember particles) -->
+  <!-- Ambient Twinkling Glitter Canvas -->
   <canvas id="glitterCanvas" class="glitter-canvas" aria-hidden="true"></canvas>
 
   <!-- ==========================================================================
-       Header Navigation: home / about / projects / contact
+       Minimal Header Navigation: home / projects / contact
        ========================================================================== -->
   <header class="site-header">
     <div class="site-container header-inner">
-      <a href="#home" class="header-logo" data-tab-target="home" aria-label="Home">
-        <span class="logo-symbol">✦</span>
-        <span class="logo-text">Aaditya Raj</span>
-      </a>
-
       <nav class="site-nav" role="tablist" aria-label="Main Navigation">
         <button class="nav-btn active" role="tab" aria-selected="true" data-tab-target="home">
           home
-        </button>
-        <button class="nav-btn" role="tab" aria-selected="false" data-tab-target="about">
-          about
         </button>
         <button class="nav-btn" role="tab" aria-selected="false" data-tab-target="projects">
           projects
@@ -63,62 +55,47 @@
   <main class="site-main site-container">
 
     <!-- ========================================================================
-         1. HOME SECTION
+         1. HOME SECTION (Merged Home & About: 30-35 words + Milestones below)
          ======================================================================== -->
     <section id="home" class="page-panel active" role="tabpanel" tabindex="0">
       <div class="hero-block">
-        <div class="hero-badge animate-fade-in">
-          <span class="badge-dot"></span>
-          <span>Indie Game Developer &amp; Programmer</span>
-        </div>
-
-        <h1 class="hero-title animate-slide-up">
+        <h1 class="hero-title">
           hi, i'm <span class="name-swap" id="heroNameSwap" title="Hover to swap name">
             <span class="name-from">Aaditya Raj</span>
             <span class="name-to" aria-hidden="true">cholebhature</span>
           </span>
         </h1>
 
-        <p class="hero-bio animate-slide-up delay-1">
-          Crafting indie games with punchy game feel, tight mechanics, and atmospheric worlds in <span class="text-accent">Unity &amp; C#</span>.
+        <!-- About Me: Exactly 31 words, simple, minimal, human -->
+        <p class="hero-about">
+          I'm an indie game developer crafting interactive worlds in Unity &amp; C#. I focus on responsive movement, tactile combat mechanics, and atmospheric storytelling built for game jams, hackathons, and fun.
         </p>
+      </div>
 
-        <!-- Quick Achievement Highlights -->
-        <div class="hero-highlights animate-slide-up delay-2">
-          <div class="highlight-chip">
-            <span class="chip-icon">🏆</span>
-            <span class="chip-text"><strong>1st Place</strong> — Just a Hackathon</span>
+      <!-- Milestones (Right below about me) -->
+      <div class="section-block">
+        <h2 class="sub-heading">milestones</h2>
+        <div class="simple-list">
+          <div class="list-item">
+            <span class="bullet">❖</span>
+            <span><strong>Student Ambassador at GDAI</strong> — Game Developers Association of India</span>
           </div>
-          <div class="highlight-chip">
-            <span class="chip-icon">🎨</span>
-            <span class="chip-text"><strong>Best Art Direction</strong> — Geek-N-Jam</span>
+          <div class="list-item">
+            <span class="bullet">❖</span>
+            <span><strong>Won Just a Hackathon</strong> — 1st place with time-rewind puzzle game <em>Time Traveler</em></span>
           </div>
-          <div class="highlight-chip">
-            <span class="chip-icon">🎖️</span>
-            <span class="chip-text"><strong>Student Ambassador</strong> — GDAI</span>
+          <div class="list-item">
+            <span class="bullet">❖</span>
+            <span><strong>Best Art Direction Award</strong> at Geek-N-Jam for <em>Nightmare — A fairy tale</em></span>
           </div>
-        </div>
-
-        <!-- Quick Call to Action Buttons -->
-        <div class="hero-actions animate-slide-up delay-3">
-          <button class="btn btn-primary" data-tab-target="projects">
-            <span>Explore Games</span>
-            <span class="btn-arrow">→</span>
-          </button>
-          <button class="btn btn-secondary" data-tab-target="about">
-            <span>About Me</span>
-          </button>
-          <button class="btn btn-ghost" data-tab-target="contact">
-            <span>Get in Touch</span>
-          </button>
         </div>
       </div>
 
-      <!-- Quick Social Icons Row -->
-      <div class="hero-social-block animate-slide-up delay-4">
-        <span class="social-label">find me on</span>
-        <div class="social-links-row">
-          <a href="https://cholebhature-hehe.itch.io/" target="_blank" rel="noopener noreferrer" class="social-icon-btn" aria-label="Itch.io" title="itch.io">
+      <!-- Where to find me (Clean social row) -->
+      <div class="section-block">
+        <h2 class="sub-heading">where to find me</h2>
+        <div class="social-row">
+          <a href="https://cholebhature-hehe.itch.io/" target="_blank" rel="noopener noreferrer" class="social-icon-btn" aria-label="itch.io" title="itch.io">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
               <path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.602 2.738 2.738 0 0 1-.463.602 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.793 2.738 2.738 0 0 1-.464-.602zm-2.004 2.59v.002c.795.002 1.5 0 2.373.953.687-.072 1.406-.108 2.125-.107.72 0 1.438.035 2.125.107.873-.953 1.578-.95 2.372-.953.376 0 1.876 0 2.92 2.934l1.123 4.028c.832 2.995-.266 3.068-1.636 3.07-2.03-.075-3.156-1.55-3.156-3.025-1.124.184-2.436.276-3.748.277-1.312 0-2.624-.093-3.748-.277 0 1.475-1.125 2.95-3.156 3.026-1.37-.004-2.468-.077-1.636-3.072l1.122-4.027c1.045-2.934 2.545-2.934 2.92-2.934zM12 12.714c-.002.002-2.14 1.964-2.523 2.662l1.4-.056v1.22c0 .056.56.033 1.123.007.562.026 1.124.05 1.124-.008v-1.22l1.4.055C14.138 14.677 12 12.713 12 12.713z"/>
             </svg>
@@ -151,115 +128,12 @@
     </section>
 
     <!-- ========================================================================
-         2. ABOUT SECTION (Dedicated "A Little About Me")
-         ======================================================================== -->
-    <section id="about" class="page-panel" role="tabpanel" tabindex="0">
-      <div class="section-header">
-        <div class="section-tag">✦ Background &amp; Craft</div>
-        <h2 class="section-title">a little about me</h2>
-        <p class="section-desc">Who I am, what drives me, and the tools I use to bring ideas to life.</p>
-      </div>
-
-      <!-- Story & Philosophy Card -->
-      <div class="about-card story-card">
-        <div class="story-content">
-          <p class="story-lead">
-            Hi, I'm <strong>Aaditya Raj</strong> (known online as <strong>cholebhature</strong>). I build indie games with an obsession for responsive player controls, tactile physics, and atmospheric storytelling.
-          </p>
-          <p>
-            Whether it's the airborne combat combos atop a speeding night train in <em>The Last Train</em>, or designing circular causality puzzles in <em>Time Traveler</em>, my focus is always on making moment-to-moment gameplay feel rewarding and alive.
-          </p>
-          <p>
-            I actively participate in game jams and hackathons, turning creative constraints into polished, award-winning prototypes.
-          </p>
-        </div>
-      </div>
-
-      <!-- What I Do & Focus Areas Grid -->
-      <div class="skills-grid">
-        <div class="skill-card">
-          <div class="skill-icon">⚡</div>
-          <h3 class="skill-title">Game Feel &amp; Mechanics</h3>
-          <p class="skill-desc">
-            Jump buffering, coyote time, hitstops, screenshake, and custom physics that give games an instant, responsive snap.
-          </p>
-        </div>
-
-        <div class="skill-card">
-          <div class="skill-icon">🎮</div>
-          <h3 class="skill-title">Rapid Prototyping</h3>
-          <p class="skill-desc">
-            Shipping complete game loops under strict 48-hour hackathon deadlines with clean, modular C# code architecture.
-          </p>
-        </div>
-
-        <div class="skill-card">
-          <div class="skill-icon">🎨</div>
-          <h3 class="skill-title">Technical Art &amp; Shaders</h3>
-          <p class="skill-desc">
-            Unity URP lighting, multi-plane parallax depth, particle effects, and pixel-perfect 2D/3D visual direction.
-          </p>
-        </div>
-      </div>
-
-      <!-- Toolbox & Technologies -->
-      <div class="about-card toolbox-card">
-        <h3 class="toolbox-heading">Technologies &amp; Tools</h3>
-        <div class="tags-cluster">
-          <span class="tech-tag primary">Unity 2D &amp; 3D</span>
-          <span class="tech-tag primary">C#</span>
-          <span class="tech-tag primary">Universal Render Pipeline (URP)</span>
-          <span class="tech-tag">Shader Graph</span>
-          <span class="tech-tag">Git / GitHub</span>
-          <span class="tech-tag">Blender (Low-Poly)</span>
-          <span class="tech-tag">Aseprite</span>
-          <span class="tech-tag">JavaScript / HTML5</span>
-          <span class="tech-tag">Audacity</span>
-        </div>
-      </div>
-
-      <!-- Honors & Milestones -->
-      <div class="about-card milestones-card">
-        <h3 class="toolbox-heading">Milestones &amp; Recognition</h3>
-        <div class="timeline-list">
-          <div class="timeline-item">
-            <div class="timeline-dot"></div>
-            <div class="timeline-body">
-              <span class="timeline-badge win">1st Place Winner</span>
-              <h4 class="timeline-title">Just a Hackathon — <em>Time Traveler</em></h4>
-              <p class="timeline-desc">Engineered deterministic timeline recording and playback rewinds to solve sequential temporal puzzles.</p>
-            </div>
-          </div>
-
-          <div class="timeline-item">
-            <div class="timeline-dot"></div>
-            <div class="timeline-body">
-              <span class="timeline-badge art">Best Art Direction</span>
-              <h4 class="timeline-title">Geek-N-Jam — <em>Nightmare: A fairy tale</em></h4>
-              <p class="timeline-desc">Honored for hand-crafted dark fantasy visual direction, 5-plane parallax depth, and atmospheric rim lighting.</p>
-            </div>
-          </div>
-
-          <div class="timeline-item">
-            <div class="timeline-dot"></div>
-            <div class="timeline-body">
-              <span class="timeline-badge gdai">Leadership</span>
-              <h4 class="timeline-title">Student Ambassador — Game Developers Association of India (GDAI)</h4>
-              <p class="timeline-desc">Advocating for student game developers, organizing workshops, and fostering the local game dev ecosystem.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================================================
-         3. PROJECTS SECTION (Clean, Minimal, High-Impact)
+         2. PROJECTS SECTION (Simple, Clean, Minimal)
          ======================================================================== -->
     <section id="projects" class="page-panel" role="tabpanel" tabindex="0">
-      <div class="section-header">
-        <div class="section-tag">✦ Selected Work</div>
-        <h2 class="section-title">featured projects</h2>
-        <p class="section-desc">6 indie games built for game jams, hackathons, and fun.</p>
+      <div class="panel-top">
+        <h2 class="page-title">the games i'm making</h2>
+        <p class="page-desc">6 indie games built for game jams, hackathons, and fun.</p>
       </div>
 
       <div class="projects-list">
@@ -268,26 +142,19 @@
         <article class="project-card">
           <div class="project-thumb">
             <img src="assets/images/projects/nightmare.png" alt="Nightmare A fairy tale screenshot" loading="lazy">
-            <span class="thumb-badge">Best Art Direction</span>
           </div>
-          <div class="project-content">
+          <div class="project-details">
             <div class="project-header">
               <h3 class="project-title">Nightmare — A fairy tale</h3>
-              <span class="project-jam">Geek-N-Jam Winner</span>
+              <span class="project-meta">Best Art Direction · Geek-N-Jam</span>
             </div>
             <p class="project-desc">
-              A dark fantasy precision platformer with Grimm-inspired atmosphere, environmental hazards, dynamic 2D lighting, and fluid movement.
+              Dark fantasy precision platformer with atmospheric art, environmental hazards, and fluid movement.
             </p>
-            <div class="project-tags">
-              <span>Unity</span><span>C#</span><span>2D Lighting</span><span>Parallax</span>
-            </div>
             <div class="project-links">
-              <a href="https://surana-rishabh.itch.io/nightmare-a-fairy-tale" target="_blank" rel="noopener noreferrer" class="project-link primary">
-                <span>Play on itch.io</span> ↗
-              </a>
-              <a href="https://github.com/Aadir0/Nightmare-A-fairy-tale" target="_blank" rel="noopener noreferrer" class="project-link secondary">
-                <span>Source Code</span> ↗
-              </a>
+              <a href="https://surana-rishabh.itch.io/nightmare-a-fairy-tale" target="_blank" rel="noopener noreferrer" class="link-btn">itch.io ↗</a>
+              <span class="link-sep">·</span>
+              <a href="https://github.com/Aadir0/Nightmare-A-fairy-tale" target="_blank" rel="noopener noreferrer" class="link-btn">github ↗</a>
             </div>
           </div>
         </article>
@@ -296,26 +163,19 @@
         <article class="project-card">
           <div class="project-thumb">
             <img src="assets/images/projects/time-traveler.png" alt="Time Traveler game screenshot" loading="lazy">
-            <span class="thumb-badge gold">1st Place Hackathon</span>
           </div>
-          <div class="project-content">
+          <div class="project-details">
             <div class="project-header">
               <h3 class="project-title">Time Traveler</h3>
-              <span class="project-jam">Just a Hackathon</span>
+              <span class="project-meta">1st Place · Just a Hackathon</span>
             </div>
             <p class="project-desc">
-              Chronological puzzle game where players record timeline loops and shadow clones to activate sequential triggers and escape paradoxes.
+              Chronological puzzle game where players record timeline loops to solve sequential mechanisms.
             </p>
-            <div class="project-tags">
-              <span>Unity</span><span>C#</span><span>Temporal Rewind</span><span>Puzzle Logic</span>
-            </div>
             <div class="project-links">
-              <a href="https://cholebhature-hehe.itch.io/time-traveler" target="_blank" rel="noopener noreferrer" class="project-link primary">
-                <span>Play on itch.io</span> ↗
-              </a>
-              <a href="https://github.com/Aadir0/Time-Traveler" target="_blank" rel="noopener noreferrer" class="project-link secondary">
-                <span>Source Code</span> ↗
-              </a>
+              <a href="https://cholebhature-hehe.itch.io/time-traveler" target="_blank" rel="noopener noreferrer" class="link-btn">itch.io ↗</a>
+              <span class="link-sep">·</span>
+              <a href="https://github.com/Aadir0/Time-Traveler" target="_blank" rel="noopener noreferrer" class="link-btn">github ↗</a>
             </div>
           </div>
         </article>
@@ -324,26 +184,19 @@
         <article class="project-card">
           <div class="project-thumb">
             <img src="assets/images/projects/the-last-train.png" alt="The Last Train game screenshot" loading="lazy">
-            <span class="thumb-badge flame">Action Survival</span>
           </div>
-          <div class="project-content">
+          <div class="project-details">
             <div class="project-header">
               <h3 class="project-title">The Last Train</h3>
-              <span class="project-jam">Fast-Paced Action</span>
+              <span class="project-meta">Action Survival</span>
             </div>
             <p class="project-desc">
-              Fluid pixel hack-and-slash blade combat atop a speeding train cutting through the night. Features airborne juggles, hitstops, and snappy input buffering.
+              Fast-paced pixel blade hack-and-slash atop a hurtling midnight train with snappy combat feel.
             </p>
-            <div class="project-tags">
-              <span>Unity URP</span><span>C#</span><span>Combat Feel</span><span>Hitstop Mechanics</span>
-            </div>
             <div class="project-links">
-              <a href="https://cholebhature-hehe.itch.io/the-last-train" target="_blank" rel="noopener noreferrer" class="project-link primary">
-                <span>Play on itch.io</span> ↗
-              </a>
-              <a href="https://github.com/Aadir0/The-Last-Train" target="_blank" rel="noopener noreferrer" class="project-link secondary">
-                <span>Source Code</span> ↗
-              </a>
+              <a href="https://cholebhature-hehe.itch.io/the-last-train" target="_blank" rel="noopener noreferrer" class="link-btn">itch.io ↗</a>
+              <span class="link-sep">·</span>
+              <a href="https://github.com/Aadir0/The-Last-Train" target="_blank" rel="noopener noreferrer" class="link-btn">github ↗</a>
             </div>
           </div>
         </article>
@@ -352,23 +205,17 @@
         <article class="project-card">
           <div class="project-thumb">
             <img src="assets/images/projects/illegal-moves.png" alt="ILLegal Moves screenshot" loading="lazy">
-            <span class="thumb-badge">StarCade Jam</span>
           </div>
-          <div class="project-content">
+          <div class="project-details">
             <div class="project-header">
               <h3 class="project-title">ILLegal Moves</h3>
-              <span class="project-jam">StarCade Jam</span>
+              <span class="project-meta">StarCade Jam</span>
             </div>
             <p class="project-desc">
-              Precision trick-platformer where conventional physics rules, gravity directions, and collision instincts are subverted to challenge muscle memory.
+              Precision platformer where conventional movement rules, gravity, and collision tricks are subverted.
             </p>
-            <div class="project-tags">
-              <span>Unity</span><span>C#</span><span>Rule Subversion</span><span>Platformer</span>
-            </div>
             <div class="project-links">
-              <a href="https://cholebhature-hehe.itch.io/illegal-moves" target="_blank" rel="noopener noreferrer" class="project-link primary">
-                <span>Play on itch.io</span> ↗
-              </a>
+              <a href="https://cholebhature-hehe.itch.io/illegal-moves" target="_blank" rel="noopener noreferrer" class="link-btn">itch.io ↗</a>
             </div>
           </div>
         </article>
@@ -377,26 +224,19 @@
         <article class="project-card">
           <div class="project-thumb">
             <img src="assets/images/projects/driftit.png" alt="DriftIT screenshot" loading="lazy">
-            <span class="thumb-badge">2P Local Racing</span>
           </div>
-          <div class="project-content">
+          <div class="project-details">
             <div class="project-header">
               <h3 class="project-title">DriftIT</h3>
-              <span class="project-jam">Local Multiplayer</span>
+              <span class="project-meta">2P Local Racing</span>
             </div>
             <p class="project-desc">
-              Top-down 2-player local drift racing simulator built with realistic tire friction, vehicle weight transfer, and wheel slip angle calculation.
+              Top-down 2-player local drift racing simulator built with tire friction and slip physics.
             </p>
-            <div class="project-tags">
-              <span>Unity</span><span>C#</span><span>Tire Physics</span><span>Local Co-op</span>
-            </div>
             <div class="project-links">
-              <a href="https://cholebhature-hehe.itch.io/driftit" target="_blank" rel="noopener noreferrer" class="project-link primary">
-                <span>Play on itch.io</span> ↗
-              </a>
-              <a href="https://github.com/Aadir0/DriftIT" target="_blank" rel="noopener noreferrer" class="project-link secondary">
-                <span>Source Code</span> ↗
-              </a>
+              <a href="https://cholebhature-hehe.itch.io/driftit" target="_blank" rel="noopener noreferrer" class="link-btn">itch.io ↗</a>
+              <span class="link-sep">·</span>
+              <a href="https://github.com/Aadir0/DriftIT" target="_blank" rel="noopener noreferrer" class="link-btn">github ↗</a>
             </div>
           </div>
         </article>
@@ -405,26 +245,19 @@
         <article class="project-card">
           <div class="project-thumb">
             <img src="assets/images/projects/strange-rooms.png" alt="Strange Rooms screenshot" loading="lazy">
-            <span class="thumb-badge">Brackeys Jam</span>
           </div>
-          <div class="project-content">
+          <div class="project-details">
             <div class="project-header">
               <h3 class="project-title">Strange Rooms</h3>
-              <span class="project-jam">Brackeys Jam</span>
+              <span class="project-meta">Brackeys Jam</span>
             </div>
             <p class="project-desc">
-              Atmospheric isometric puzzle adventure exploring optical room manipulation, non-Euclidean perspective shifts, and spatial lighting puzzles.
+              Atmospheric puzzle game exploring optical room manipulation and perspective shifts.
             </p>
-            <div class="project-tags">
-              <span>Unity</span><span>C#</span><span>Perspective Illusion</span><span>Isometric</span>
-            </div>
             <div class="project-links">
-              <a href="https://cholebhature-hehe.itch.io/strange-rooms" target="_blank" rel="noopener noreferrer" class="project-link primary">
-                <span>Play on itch.io</span> ↗
-              </a>
-              <a href="https://github.com/Aadir0/Strange-Rooms" target="_blank" rel="noopener noreferrer" class="project-link secondary">
-                <span>Source Code</span> ↗
-              </a>
+              <a href="https://cholebhature-hehe.itch.io/strange-rooms" target="_blank" rel="noopener noreferrer" class="link-btn">itch.io ↗</a>
+              <span class="link-sep">·</span>
+              <a href="https://github.com/Aadir0/Strange-Rooms" target="_blank" rel="noopener noreferrer" class="link-btn">github ↗</a>
             </div>
           </div>
         </article>
@@ -433,145 +266,113 @@
     </section>
 
     <!-- ========================================================================
-         4. CONTACT SECTION (Direct, Interactive & Beautiful)
+         3. CONTACT SECTION (Simple, Clean, Minimal)
          ======================================================================== -->
     <section id="contact" class="page-panel" role="tabpanel" tabindex="0">
-      <div class="section-header">
-        <div class="section-tag">✦ Let's Talk</div>
-        <h2 class="section-title">get in touch</h2>
-        <p class="section-desc">Have a game project, jam invitation, or just want to chat about game dev? I'd love to hear from you.</p>
+      <div class="panel-top">
+        <h2 class="page-title">contact</h2>
+        <p class="page-desc">Have a question or want to collaborate? Feel free to reach out.</p>
       </div>
 
-      <!-- Contact Highlights Cards Grid -->
-      <div class="contact-grid">
-
-        <!-- Direct Email Card with 1-click Copy -->
-        <div class="contact-card highlight-card">
-          <div class="card-top-icon">📧</div>
-          <div class="card-details">
-            <span class="card-label">Direct Email</span>
-            <span class="card-value" id="emailText">aadisingh3217@gmail.com</span>
+      <div class="contact-list">
+        
+        <!-- Email -->
+        <div class="contact-item">
+          <div class="contact-info">
+            <span class="contact-label">Email</span>
+            <span class="contact-val">aadisingh3217@gmail.com</span>
           </div>
-          <div class="card-actions">
-            <button class="btn-copy" id="btnCopyEmail" data-copy="aadisingh3217@gmail.com" title="Copy to clipboard">
-              <span class="copy-icon">📋</span>
-              <span class="copy-label">Copy</span>
+          <div class="contact-actions">
+            <button class="btn-copy" data-copy="aadisingh3217@gmail.com" title="Copy email">
+              <span class="copy-label">copy</span>
             </button>
-            <a href="mailto:aadisingh3217@gmail.com" class="btn-direct-link">
-              <span>Open Mail</span> ↗
-            </a>
+            <a href="mailto:aadisingh3217@gmail.com" class="contact-link">open ↗</a>
           </div>
         </div>
 
-        <!-- Discord Card with 1-click Copy -->
-        <div class="contact-card">
-          <div class="card-top-icon">💬</div>
-          <div class="card-details">
-            <span class="card-label">Discord</span>
-            <span class="card-value">cholebhature</span>
+        <!-- Discord -->
+        <div class="contact-item">
+          <div class="contact-info">
+            <span class="contact-label">Discord</span>
+            <span class="contact-val">cholebhature</span>
           </div>
-          <div class="card-actions">
-            <button class="btn-copy" id="btnCopyDiscord" data-copy="cholebhature" title="Copy Discord username">
-              <span class="copy-icon">📋</span>
-              <span class="copy-label">Copy Handle</span>
+          <div class="contact-actions">
+            <button class="btn-copy" data-copy="cholebhature" title="Copy username">
+              <span class="copy-label">copy handle</span>
             </button>
           </div>
         </div>
 
-        <!-- itch.io Card -->
-        <div class="contact-card">
-          <div class="card-top-icon">🕹️</div>
-          <div class="card-details">
-            <span class="card-label">itch.io Games</span>
-            <span class="card-value">cholebhature-hehe</span>
+        <!-- itch.io -->
+        <div class="contact-item">
+          <div class="contact-info">
+            <span class="contact-label">itch.io</span>
+            <span class="contact-val">cholebhature-hehe.itch.io</span>
           </div>
-          <div class="card-actions">
-            <a href="https://cholebhature-hehe.itch.io/" target="_blank" rel="noopener noreferrer" class="btn-direct-link">
-              <span>Visit Profile</span> ↗
-            </a>
+          <div class="contact-actions">
+            <a href="https://cholebhature-hehe.itch.io/" target="_blank" rel="noopener noreferrer" class="contact-link">visit ↗</a>
           </div>
         </div>
 
-        <!-- GitHub Card -->
-        <div class="contact-card">
-          <div class="card-top-icon">💻</div>
-          <div class="card-details">
-            <span class="card-label">GitHub</span>
-            <span class="card-value">github.com/Aadir0</span>
+        <!-- GitHub -->
+        <div class="contact-item">
+          <div class="contact-info">
+            <span class="contact-label">GitHub</span>
+            <span class="contact-val">github.com/Aadir0</span>
           </div>
-          <div class="card-actions">
-            <a href="https://github.com/Aadir0" target="_blank" rel="noopener noreferrer" class="btn-direct-link">
-              <span>View Repos</span> ↗
-            </a>
+          <div class="contact-actions">
+            <a href="https://github.com/Aadir0" target="_blank" rel="noopener noreferrer" class="contact-link">visit ↗</a>
           </div>
         </div>
 
-        <!-- LinkedIn Card -->
-        <div class="contact-card">
-          <div class="card-top-icon">💼</div>
-          <div class="card-details">
-            <span class="card-label">LinkedIn</span>
-            <span class="card-value">Aaditya Raj Singh</span>
+        <!-- LinkedIn -->
+        <div class="contact-item">
+          <div class="contact-info">
+            <span class="contact-label">LinkedIn</span>
+            <span class="contact-val">aadityaraj-singh</span>
           </div>
-          <div class="card-actions">
-            <a href="https://www.linkedin.com/in/aadityaraj-singh/" target="_blank" rel="noopener noreferrer" class="btn-direct-link">
-              <span>Connect</span> ↗
-            </a>
+          <div class="contact-actions">
+            <a href="https://www.linkedin.com/in/aadityaraj-singh/" target="_blank" rel="noopener noreferrer" class="contact-link">visit ↗</a>
           </div>
         </div>
 
-        <!-- Instagram Card -->
-        <div class="contact-card">
-          <div class="card-top-icon">📸</div>
-          <div class="card-details">
-            <span class="card-label">Instagram</span>
-            <span class="card-value">@i_aaditya_raj</span>
+        <!-- Instagram -->
+        <div class="contact-item">
+          <div class="contact-info">
+            <span class="contact-label">Instagram</span>
+            <span class="contact-val">@i_aaditya_raj</span>
           </div>
-          <div class="card-actions">
-            <a href="https://www.instagram.com/i_aaditya_raj/" target="_blank" rel="noopener noreferrer" class="btn-direct-link">
-              <span>Follow</span> ↗
-            </a>
+          <div class="contact-actions">
+            <a href="https://www.instagram.com/i_aaditya_raj/" target="_blank" rel="noopener noreferrer" class="contact-link">visit ↗</a>
           </div>
         </div>
 
-      </div>
-
-      <!-- Quick Message Prompt Box -->
-      <div class="contact-note-box">
-        <div class="note-icon">💡</div>
-        <div class="note-text">
-          <strong>Open to collaborations &amp; game jams!</strong>
-          <p>If you're organizing a jam, need a Unity programmer, or want to build something fun together, send an email to <a href="mailto:aadisingh3217@gmail.com" class="text-link">aadisingh3217@gmail.com</a>.</p>
-        </div>
       </div>
     </section>
 
   </main>
 
   <!-- ==========================================================================
-       Minimalist Footer
+       Minimal Footer
        ========================================================================== -->
   <footer class="site-footer">
     <div class="site-container footer-inner">
       <div class="footer-copy">
-        <span>© 2026 Aaditya Raj. Made with focus &amp; craft.</span>
+        <span>© 2026 Aaditya Raj.</span>
       </div>
-      <div class="footer-nav">
+      <div class="footer-links">
         <button data-tab-target="home">home</button>
-        <span class="sep">·</span>
-        <button data-tab-target="about">about</button>
-        <span class="sep">·</span>
+        <span class="dot">·</span>
         <button data-tab-target="projects">projects</button>
-        <span class="sep">·</span>
+        <span class="dot">·</span>
         <button data-tab-target="contact">contact</button>
       </div>
     </div>
   </footer>
 
-  <!-- Toast Notification (Copied to clipboard) -->
-  <div id="toastNotification" class="toast-popup" aria-live="polite">✓ Copied to clipboard!</div>
+  <!-- Toast Notification -->
+  <div id="toastNotification" class="toast-popup" aria-live="polite">✓ Copied!</div>
 
-  <!-- Optimized Vanilla JS (Instant execution, < 10KB) -->
-  <script src="js/main.js?v=9.0"></script>
+  <script src="js/main.js?v=10.0"></script>
 </body>
 </html>

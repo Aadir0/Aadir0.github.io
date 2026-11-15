@@ -1,7 +1,10 @@
 /**
- * Aaditya Raj - Portfolio Application (v9.0)
- * Ultra-lightweight vanilla JS (< 5KB), zero external dependencies.
- * Loads and paints instantly.
+ * Aaditya Raj - Portfolio Application (v10.0)
+ * Clean, lightweight vanilla JS.
+ * - Name Swap: Aaditya Raj <-> cholebhature
+ * - Tab navigation: home / projects / contact
+ * - Clipboard copy buttons
+ * - Twinkling glitter background + smooth cursor light effect
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -24,7 +27,7 @@ function initNameSwap() {
 }
 
 /* ==========================================================================
-   2. Tab Navigation (home / about / projects / contact)
+   2. Tab Navigation (home / projects / contact)
    ========================================================================== */
 function initTabNavigation() {
   const navBtns = document.querySelectorAll('.nav-btn');
@@ -80,7 +83,7 @@ function initTabNavigation() {
 }
 
 /* ==========================================================================
-   3. 1-Click Clipboard Copy with Toast
+   3. Clipboard Copy Buttons
    ========================================================================== */
 function initClipboardButtons() {
   const toast = document.getElementById('toastNotification');
@@ -93,7 +96,7 @@ function initClipboardButtons() {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toast.classList.remove('visible');
-    }, 2200);
+    }, 2000);
   }
 
   document.querySelectorAll('[data-copy]').forEach(btn => {
@@ -106,16 +109,16 @@ function initClipboardButtons() {
         btn.classList.add('copied');
         const originalLabel = btn.querySelector('.copy-label') ? btn.querySelector('.copy-label').textContent : '';
         if (btn.querySelector('.copy-label')) {
-          btn.querySelector('.copy-label').textContent = 'Copied!';
+          btn.querySelector('.copy-label').textContent = 'copied!';
         }
         showToast(`✓ Copied "${textToCopy}" to clipboard!`);
 
         setTimeout(() => {
           btn.classList.remove('copied');
           if (btn.querySelector('.copy-label')) {
-            btn.querySelector('.copy-label').textContent = originalLabel || 'Copy';
+            btn.querySelector('.copy-label').textContent = originalLabel || 'copy';
           }
-        }, 2000);
+        }, 1800);
       }).catch(() => {
         showToast('Press Ctrl+C to copy');
       });
@@ -124,13 +127,13 @@ function initClipboardButtons() {
 }
 
 /* ==========================================================================
-   4. Mouse Spotlight & Lightweight Ember Star Dust
+   4. Mouse Light Effect & Twinkling Glitter Particles
    ========================================================================== */
 function initMouseTorchAndGlitter() {
   const torch = document.getElementById('cursorGlowLight');
   const canvas = document.getElementById('glitterCanvas');
 
-  // Smooth Torch Glow
+  // Mouse Light Spotlight
   if (torch) {
     let mouseX = window.innerWidth / 2;
     let mouseY = window.innerHeight / 2;
@@ -163,7 +166,7 @@ function initMouseTorchAndGlitter() {
     loopTorch();
   }
 
-  // Lightweight Ember Particle System
+  // Glitter Star Twinkle System
   if (canvas) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -171,7 +174,7 @@ function initMouseTorchAndGlitter() {
     let width = 0;
     let height = 0;
     const particles = [];
-    const COUNT = 22; // Very lightweight
+    const COUNT = 36;
 
     function resize() {
       width = window.innerWidth;
@@ -183,30 +186,32 @@ function initMouseTorchAndGlitter() {
       ctx.scale(dpr, dpr);
     }
 
-    class SparkParticle {
+    class GlitterParticle {
       constructor() {
-        this.reset(true);
+        this.reset();
       }
-      reset(init = false) {
+
+      reset() {
         this.x = Math.random() * width;
-        this.y = init ? Math.random() * height : height + 10;
-        this.size = Math.random() * 1.5 + 0.6;
-        this.vy = -(Math.random() * 0.4 + 0.2);
-        this.vx = (Math.random() - 0.5) * 0.3;
-        this.alpha = Math.random() * 0.5 + 0.2;
-        this.life = Math.random() * 200 + 100;
-        this.age = 0;
+        this.y = Math.random() * height;
+        this.size = Math.random() * 1.6 + 0.6;
+        this.alpha = Math.random() * 0.4 + 0.1;
+        this.twinkleSpeed = (Math.random() * 0.015 + 0.005) * (Math.random() > 0.5 ? 1 : -1);
       }
+
       update() {
-        this.x += this.vx;
-        this.y += this.vy;
-        this.age++;
-        if (this.y < -10 || this.age > this.life) {
-          this.reset(false);
+        this.alpha += this.twinkleSpeed;
+        if (this.alpha > 0.55) {
+          this.alpha = 0.55;
+          this.twinkleSpeed = -Math.abs(this.twinkleSpeed);
+        } else if (this.alpha < 0.08) {
+          this.alpha = 0.08;
+          this.twinkleSpeed = Math.abs(this.twinkleSpeed);
         }
       }
+
       draw() {
-        ctx.fillStyle = `rgba(255, 120, 50, ${this.alpha * (1 - this.age / this.life)})`;
+        ctx.fillStyle = `rgba(240, 235, 225, ${this.alpha})`;
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
         ctx.fill();
@@ -217,7 +222,7 @@ function initMouseTorchAndGlitter() {
     window.addEventListener('resize', resize, { passive: true });
 
     for (let i = 0; i < COUNT; i++) {
-      particles.push(new SparkParticle());
+      particles.push(new GlitterParticle());
     }
 
     function animateGlitter() {
