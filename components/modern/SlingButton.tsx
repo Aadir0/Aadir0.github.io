@@ -11,7 +11,6 @@ import React, {
 import {
   animate,
   motion,
-  useMotionTemplate,
   useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
@@ -135,7 +134,6 @@ const SlingButton: React.FC<SlingButtonProps> = ({
 
   const px = useMotionValue(0);
   const py = useMotionValue(0);
-  const padT = useMotionTemplate`translate(${px}px, ${py}px)`;
 
   const relaxIcon = () => {
     const icon = iconRef.current;
@@ -487,7 +485,7 @@ const SlingButton: React.FC<SlingButtonProps> = ({
         />
       ))}
 
-      <motion.span className="absolute inset-0" style={{ transform: padT }}>
+      <motion.span className="absolute inset-0" style={{ x: px, y: py }}>
         <button
           ref={padRef}
           type="button"
@@ -501,7 +499,6 @@ const SlingButton: React.FC<SlingButtonProps> = ({
           onPointerMove={onPointerMove}
           onPointerUp={(e) => release(e.pointerId, false)}
           onPointerCancel={(e) => release(e.pointerId, true)}
-          onLostPointerCapture={(e) => release(e.pointerId, true)}
           onKeyDown={(e) => {
             if (e.key === "Escape" && grip.current)
               release(grip.current.id, true);
@@ -514,7 +511,10 @@ const SlingButton: React.FC<SlingButtonProps> = ({
             if (!disabled) onSend?.(1);
           }}
         >
-          <span className="flex h-full w-full items-center justify-center rounded-full [background:var(--sl-pad)] [color:var(--sl-icon)] [transition:transform_160ms_cubic-bezier(0.23,1,0.32,1)] group-data-[held]/pad:scale-[0.97] group-data-[armed]/pad:scale-[1.04] [@media(hover:hover)_and_(pointer:fine)]:group-hover/pad:group-not-data-[held]/pad:group-not-aria-disabled/pad:scale-[1.02] motion-reduce:transition-none motion-reduce:transform-none!">
+          <span
+            style={{ backgroundColor: padColor, color: iconColor }}
+            className="flex h-full w-full items-center justify-center rounded-full shadow-[0_0_16px_rgba(255,255,255,0.18)] [transition:transform_160ms_cubic-bezier(0.23,1,0.32,1)] group-data-[held]/pad:scale-[0.97] group-data-[armed]/pad:scale-[1.06] [@media(hover:hover)_and_(pointer:fine)]:group-hover/pad:group-not-data-[held]/pad:group-not-aria-disabled/pad:scale-[1.03] motion-reduce:transition-none motion-reduce:transform-none!"
+          >
             <span ref={iconRef} className="inline-flex will-change-transform">
               {children ?? <ArrowUpDown className="h-4 w-4" />}
             </span>

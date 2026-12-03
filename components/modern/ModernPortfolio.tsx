@@ -329,8 +329,8 @@ export function ModernPortfolio() {
       <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl items-start px-6 py-6 sm:px-10 lg:items-center lg:px-12 lg:py-10">
         <div className="flex w-full flex-col lg:flex-row lg:items-center lg:gap-14">
           {/* LEFT COLUMN: Circular Option Wheel + Vertical Sling Button (Pronounced arc, 3 options visible) */}
-          <aside className="relative hidden w-[340px] shrink-0 items-center lg:-ml-4 lg:flex">
-            <div className="relative z-10 flex flex-col items-center justify-center">
+          <aside className="relative hidden w-[350px] shrink-0 items-center gap-3 lg:-ml-4 lg:flex">
+            <div className="relative z-20 flex shrink-0 flex-col items-center justify-center">
               <SlingButton
                 axis="vertical"
                 size={40}
@@ -341,7 +341,7 @@ export function ModernPortfolio() {
               />
             </div>
 
-            <div className="-ml-8 h-[540px] flex-1">
+            <div className="h-[540px] flex-1">
               <OptionWheel
                 items={WHEEL_RING_ITEMS}
                 selected={wheelRingIndex}
@@ -353,12 +353,12 @@ export function ModernPortfolio() {
                 activeColor="#ffffff"
                 fontSize={2.0}
                 spacing={1.45}
-                curve={1.6}
+                curve={1.55}
                 tilt={10}
                 blur={1.8}
                 fade={0.18}
                 minOpacity={0.16}
-                inset={68}
+                inset={56}
                 loop={true}
                 enableLocalWheel={false}
               />

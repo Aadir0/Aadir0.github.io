@@ -21,9 +21,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Aadi (Aaditya Raj Singh) — Indie Game Developer",
+  title: "Portfolio",
   description:
-    "Portfolio of Aadi (Aaditya Raj Singh) — Computer Science student & Indie Game Developer crafting worlds in Unity and C#.",
+    "Portfolio of Aaditya Raj Singh — Computer Science student & Indie Game Developer crafting worlds in Unity and C#.",
   keywords: [
     "Aaditya Raj Singh",
     "Aadi",
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Aaditya Raj Singh" }],
   openGraph: {
-    title: "Aadi — Indie Game Developer",
+    title: "Portfolio",
     description:
       "Computer Science student building playful worlds, strange mechanics, and memorable experiences.",
     type: "website",
