@@ -18,6 +18,7 @@ import { TriangleCursor } from "@/components/modern/TriangleCursor";
 import { ParticlesBackground } from "@/components/modern/ParticlesBackground";
 import { Highlighter } from "@/components/modern/Highlighter";
 import { TechText } from "@/components/modern/TechText";
+import TechTextCanvas from "@/components/modern/TechTextCanvas";
 import { ContributionsSection } from "@/components/modern/ContributionsSection";
 import { FileStructureSidebar } from "@/components/modern/FileStructureSidebar";
 import { Skeleton } from "@/components/modern/Skeleton";
@@ -80,6 +81,16 @@ export function ModernPortfolio() {
     MODERN_GAMES[0].id
   );
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
+  const [heroFontSize, setHeroFontSize] = useState(54);
+
+  useEffect(() => {
+    const updateSize = () => {
+      setHeroFontSize(window.innerWidth < 640 ? 40 : 54);
+    };
+    updateSize();
+    window.addEventListener("resize", updateSize);
+    return () => window.removeEventListener("resize", updateSize);
+  }, []);
 
   // Staggered File Structure Sidebar state
   const [fileSidebarOpen, setFileSidebarOpen] = useState(false);
@@ -411,11 +422,21 @@ export function ModernPortfolio() {
                   </div>
 
                   <div>
-                    <TechText
-                      as="h1"
-                      text="Aaditya Raj Singh"
-                      className="font-[family-name:var(--font-heading)] text-4xl sm:text-5xl"
-                    />
+                    <h1 className="sr-only">Hello there...</h1>
+                    <div className="h-[72px] w-full sm:h-[92px]">
+                      <TechTextCanvas
+                        text="Hello there..."
+                        align="left"
+                        fontWeight={600}
+                        fontSize={heroFontSize}
+                        color="#ffffff"
+                        accentColor="#a3a3a3"
+                        intro="assemble"
+                        guides={false}
+                        labels={false}
+                        speed={0.85}
+                      />
+                    </div>
                     <p className="mt-4 text-lg leading-relaxed text-neutral-200 sm:text-xl">
                       Computer Science student and indie game developer working
                       primarily with Unity and C#.
