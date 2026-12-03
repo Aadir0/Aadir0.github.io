@@ -1,8 +1,0 @@
-theme: jekyll-theme-architect
-title: Aaditya Raj
-description: Indie Game Developer & Computer Science Student
-url: "https://cholebhature.me"
-plugins:
-  - jekyll-feed
-  - jekyll-seo-tag
-
