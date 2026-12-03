@@ -1,20 +1,42 @@
 {
   "name": "aadityaraj-portfolio",
-  "version": "1.0.0",
-  "description": "Portfolio website for Aaditya Raj (Aadir0) - Indie Game Developer & Computer Science Student",
+  "version": "2.0.0",
+  "description": "Midnight Arcade — Portfolio website for Aadi (Aaditya Raj Singh) - Indie Game Developer & Computer Science Student",
+  "private": true,
   "scripts": {
-    "start": "npx serve .",
-    "dev": "npx serve ."
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [
     "portfolio",
     "game-developer",
     "unity",
-    "threejs",
+    "csharp",
+    "nextjs",
     "computer-science",
     "aadityaraj"
   ],
-  "author": "Aaditya Raj",
-  "license": "MIT"
+  "author": "Aaditya Raj Singh",
+  "license": "MIT",
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.0.1",
+    "motion": "^12.38.0",
+    "next": "^16.2.2",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "tailwind-merge": "^3.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.2.2",
+    "@types/node": "^25.5.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "postcss": "^8.5.8",
+    "tailwindcss": "^4.2.2",
+    "typescript": "^6.0.2"
+  }
 }
-

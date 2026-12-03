@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg-base: #171916;
+  --color-bg-secondary: #1D211C;
+  --color-bg-card: #222620;
+  --color-accent-sage: #A4B58A;
+  --color-accent-amber: #D6A66C;
+  --color-text-primary: #E8E8DD;
+  --color-text-secondary: #A4A99D;
+  --color-border-subtle: rgba(220, 230, 210, 0.12);
+
+  --font-heading: var(--font-heading), system-ui, sans-serif;
+  --font-sans: var(--font-sans), system-ui, sans-serif;
+  --font-mono: var(--font-mono), monospace;
+  --font-pixel: var(--font-press-start), monospace;
+}
+
+:root {
+  --bg-base: #171916;
+  --bg-secondary: #1D211C;
+  --bg-card: #222620;
+  --accent-sage: #A4B58A;
+  --accent-amber: #D6A66C;
+  --text-primary: #E8E8DD;
+  --text-secondary: #A4A99D;
+  --border-subtle: rgba(220, 230, 210, 0.12);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: rgba(164, 181, 138, 0.28);
+  color: #E8E8DD;
+}
+
+/* Subtle animated dot-grid background */
+.dot-grid-bg {
+  background-image: radial-gradient(rgba(220, 230, 210, 0.11) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Marquee keyframes */
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.group:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+/* Shimmer CTA sweep */
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.shimmer-sweep {
+  animation: shimmer-sweep 3.2s ease-in-out infinite;
+}
+
+/* Hide native cursor only when Modern UI custom triangular cursor is active */
+html[data-modern-cursor="true"],
+html[data-modern-cursor="true"] * {
+  cursor: none !important;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee,
+  .shimmer-sweep {
+    animation: none !important;
+  }
+}
