@@ -34,12 +34,13 @@ export function BluePenAnnotations({ text, pos }: BluePenAnnotationsProps) {
   if (!text || !pos) return null;
 
   const left = Math.max(16, Math.min(window.innerWidth - 220, pos.x));
-  const top = Math.max(70, pos.y - 26);
+  const top = Math.max(70, pos.y - 14);
 
   return (
     <p
       aria-hidden="true"
-      className="pointer-events-none fixed z-30 max-w-[210px] -rotate-1 font-hand-body text-sm leading-snug text-[#2866B2] select-none"
+      dir="ltr"
+      className="pointer-events-none fixed z-30 max-w-[205px] -rotate-1 text-left font-hand-body text-sm leading-snug text-[#2866B2] select-none transition-opacity duration-200"
       style={{ left: `${left}px`, top: `${top}px` }}
     >
       {text.slice(0, revealedCount)}

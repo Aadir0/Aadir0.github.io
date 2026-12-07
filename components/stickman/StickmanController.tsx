@@ -27,6 +27,27 @@ interface StickmanControllerProps {
 const FEET_OFFSET = 88;
 export const MAX_DUEL_HP = 12;
 
+// Low-end / potato mobile detection
+const isLowEndDevice = (): boolean => {
+  if (typeof window === "undefined") return false;
+  const isMobile = window.innerWidth < 768;
+  const isLowMem =
+    (navigator as any).deviceMemory !== undefined &&
+    (navigator as any).deviceMemory! <= 2;
+  const isLowEndUA =
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent
+    );
+  return isMobile && (isLowMem || isLowEndUA);
+};
+
+const LOW_END = isLowEndDevice();
+
+const platformCacheRef = {
+  platforms: [] as Array<{ y: number; left: number; right: number }>,
+  lastFetch: 0,
+};
+
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * Math.min(1, Math.max(0, t));
 }
@@ -60,6 +81,10 @@ function getClimbablePlatforms(): Array<{
   left: number;
   right: number;
 }> {
+  const now = performance.now();
+  if (now - platformCacheRef.lastFetch < 2000) {
+    return platformCacheRef.platforms;
+  }
   const els = document.querySelectorAll<HTMLElement>(
     '[data-climbable="true"], [data-destructible-card="true"]'
   );
@@ -74,6 +99,8 @@ function getClimbablePlatforms(): Array<{
       });
     }
   });
+  platformCacheRef.platforms = result;
+  platformCacheRef.lastFetch = now;
   return result;
 }
 
@@ -605,16 +632,17 @@ function computeTargetPose(
         swingArc: false,
       };
     case "write": {
-      const scribble = Math.sin(t * 18) * 14;
+      const glide = Math.sin(t * 8.5);
+      const stroke = Math.sin(t * 16);
       return {
-        lean: 10,
+        lean: 11,
         scaleX: 1,
         scaleY: 0.99,
-        headTilt: 6,
-        lUpperArm: 16,
-        lLowerArm: -18,
-        rUpperArm: -74 + scribble * 0.5,
-        rLowerArm: -28 + scribble * 0.9,
+        headTilt: 8 + glide * 2,
+        lUpperArm: 14,
+        lLowerArm: -14,
+        rUpperArm: -56 + glide * 6,
+        rLowerArm: -26 + stroke * 7,
         lUpperLeg: -8,
         lLowerLeg: 6,
         rUpperLeg: 8,
@@ -622,7 +650,7 @@ function computeTargetPose(
         swordAngle: 0,
         showSword: false,
         showPen: true,
-        penAngle: -16 + scribble * 0.4,
+        penAngle: -42 + stroke * 8,
         showChalkboard: false,
         swingArc: false,
       };
@@ -913,7 +941,7 @@ export function StickmanController({
   };
 
   const showSpark = (x: number, y: number) => {
-    if (!sparkRef.current) return;
+    if (LOW_END || !sparkRef.current) return;
     simRef.current.sparkTimer = 0.18;
     sparkRef.current.style.display = "block";
     sparkRef.current.style.transform = `translate3d(${(x - 18).toFixed(1)}px, ${(y - 18).toFixed(1)}px, 0)`;
@@ -970,11 +998,13 @@ export function StickmanController({
         return;
       }
       sim.targetX = null;
+      const writeRight = sim.x < window.innerWidth - 250;
+      sim.facing = writeRight ? 1 : -1;
       sim.animState = "write";
       sim.stateTimer = 2.6;
       onWritingChangeRef.current?.(true, {
-        x: sim.x + 58,
-        y: sim.y + 42,
+        x: writeRight ? sim.x + 62 : Math.max(16, sim.x - 216),
+        y: sim.y + 52,
       });
     } else if (externalEvent.type === "clear-annotate") {
       onWritingChangeRef.current?.(false);
@@ -1041,6 +1071,7 @@ export function StickmanController({
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
+    const lowEnd = reducedMotion || LOW_END;
     const sim = simRef.current;
 
     const updateFloor = () => {
@@ -1200,6 +1231,11 @@ export function StickmanController({
     let lastTs = performance.now();
 
     const tick = (now: number) => {
+      if (document.hidden) {
+        lastTs = now;
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
       const t = now / 1000;
@@ -1384,7 +1420,7 @@ export function StickmanController({
           const dist = Math.hypot(dx, dy);
           sim.facing = dx >= 0 ? 1 : -1;
 
-          if (dist > 82 && sim.fightSubPhase !== "recoil" && !reducedMotion) {
+          if (dist > 82 && sim.fightSubPhase !== "recoil" && !lowEnd) {
             const moveSpeed = sim.fightSubPhase === "dodge" ? -210 : 195;
             sim.x = clamp(
               sim.x + sim.facing * moveSpeed * dt,
@@ -1570,7 +1606,7 @@ export function StickmanController({
             const run =
               sim.targetMode === "interact" ||
               (sim.targetMode === "cursor" && Math.abs(dx) > 200);
-            const speed = run && !reducedMotion ? 210 : 96;
+            const speed = run && !lowEnd ? 210 : 96;
             sim.facing = dx > 0 ? 1 : -1;
             sim.x = clamp(
               sim.x + sim.facing * speed * dt,
@@ -1589,7 +1625,7 @@ export function StickmanController({
               }
             }
           }
-        } else if (!reducedMotion) {
+        } else if (!lowEnd) {
           const inactive = t - sim.lastActiveTime;
           if (inactive > 18 && sim.animState !== "sleep") {
             sim.animState = "sleep";

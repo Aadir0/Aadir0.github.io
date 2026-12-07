@@ -348,8 +348,15 @@ export const DestructibleNotebookLayer = forwardRef<
     slashAt(x: number, y: number, radius: number, dirX: number) {
       if (!active) return false;
       const now = performance.now();
-      if (now - lastSlashCheckRef.current < 45) return false;
+      if (now - lastSlashCheckRef.current < 55) return false;
       lastSlashCheckRef.current = now;
+
+      // Cap active displaced fragments for locked 60fps on mobile & desktop
+      let displacedCount = 0;
+      for (let i = 0; i < fragmentsRef.current.length; i++) {
+        if (fragmentsRef.current[i].displaced) displacedCount++;
+      }
+      if (displacedCount >= 140) return false;
 
       captureNearPoint(x, y, radius);
 
@@ -431,17 +438,22 @@ export const DestructibleNotebookLayer = forwardRef<
             Math.hypot(cx - x, cy - y) <=
             radius * 1.45 + (b.kind === "card" ? 36 : 0)
           ) {
-            b.displaced = true;
-            if (b.kind === "card") {
-              const sign = Math.random() < 0.5 ? -1 : 1;
-              b.targetAngle = sign * (12 + Math.random() * 34);
-            } else {
-              b.vx =
-                dirX * (85 + Math.random() * 125) + (Math.random() - 0.5) * 70;
-              b.vy = -(65 + Math.random() * 85);
-              b.angVel = (Math.random() - 0.5) * 320;
+            // Randomly destroy a subset of letters/cells/cards rather than all at once
+            const chance =
+              b.kind === "card" ? 0.55 : b.kind === "cell" ? 0.5 : 0.45;
+            if (Math.random() < chance || !hitAny) {
+              b.displaced = true;
+              if (b.kind === "card") {
+                const sign = Math.random() < 0.5 ? -1 : 1;
+                b.targetAngle = sign * (12 + Math.random() * 34);
+              } else {
+                b.vx =
+                  dirX * (85 + Math.random() * 125) + (Math.random() - 0.5) * 70;
+                b.vy = -(65 + Math.random() * 85);
+                b.angVel = (Math.random() - 0.5) * 320;
+              }
+              hitAny = true;
             }
-            hitAny = true;
           }
         }
         containerRef.current.appendChild(docFrag);
