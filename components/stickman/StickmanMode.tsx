@@ -72,6 +72,9 @@ export function StickmanMode({
 
   const selectedProjectId = controlledProjectId ?? localProjectId;
   const handleSelectProject = (id: string) => {
+    if (id !== selectedProjectId && hasDestroyed) {
+      destructibleRef.current?.restoreAll(() => setHasDestroyed(false));
+    }
     setLocalProjectId(id);
     onSelectProject?.(id);
   };
@@ -97,7 +100,11 @@ export function StickmanMode({
     onSectionChange?.(id);
     setPendingAnnotation(null);
     setWritingPos(null);
-    destructibleRef.current?.clearTargetsCache();
+    if (hasDestroyed) {
+      destructibleRef.current?.restoreAll(() => setHasDestroyed(false));
+    } else {
+      destructibleRef.current?.clearTargetsCache();
+    }
     const rect = e.currentTarget.getBoundingClientRect();
     setStickmanEvent({
       type: "nav-click",

@@ -77,19 +77,6 @@ function getClimbablePlatforms(): Array<{
   return result;
 }
 
-function getCardObstacles(): DOMRect[] {
-  const els = document.querySelectorAll<HTMLElement>(
-    '[data-destructible-card="true"]'
-  );
-  const rects: DOMRect[] = [];
-  els.forEach((el) => {
-    if (el.style.opacity === "0") return;
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) rects.push(r);
-  });
-  return rects;
-}
-
 type FightSubPhase =
   | "stance"
   | "prep"
@@ -553,20 +540,20 @@ function computeTargetPose(
       };
     }
     case "defeat": {
-      const sigh = Math.sin(t * 2) * 3;
+      const sigh = Math.sin(t * 2) * 2;
       return {
-        lean: 26 + sigh,
-        scaleX: 1.05,
-        scaleY: 0.88 - sigh * 0.01,
-        headTilt: 22,
-        lUpperArm: 20,
-        lLowerArm: -12,
-        rUpperArm: 26,
-        rLowerArm: -10,
-        lUpperLeg: -68,
-        lLowerLeg: 66,
-        rUpperLeg: -62,
-        rLowerLeg: 60,
+        lean: 4 + sigh,
+        scaleX: 1,
+        scaleY: 1,
+        headTilt: 14,
+        lUpperArm: -28,
+        lLowerArm: 10,
+        rUpperArm: 42,
+        rLowerArm: -16,
+        lUpperLeg: 6,
+        lLowerLeg: 8,
+        rUpperLeg: -8,
+        rLowerLeg: 10,
         swordAngle: 0,
         showSword: false,
         showPen: false,
@@ -934,20 +921,15 @@ export function StickmanController({
       sim.targetMode = "interact";
       setBadge("on it!", 1.0);
     } else if (externalEvent.type === "inspect-tech") {
-      sim.chalkTitle = externalEvent.label ?? null;
+      sim.chalkTitle = null;
       onWritingChangeRef.current?.(false);
-      rigRef.current?.setChalkboardContent(
-        externalEvent.label ?? null,
-        externalEvent.description ?? null
-      );
       sim.targetX = clamp(
         (externalEvent.targetX ?? sim.x) - 40,
         24,
         window.innerWidth - 104
       );
       sim.targetY = sim.floorY;
-      sim.targetMode = "chalkboard";
-      sim.animState = "chalkboard";
+      sim.targetMode = "inspect";
     } else if (externalEvent.type === "clear-tech") {
       sim.chalkTitle = null;
       sim.targetMode = "none";
@@ -1241,7 +1223,7 @@ export function StickmanController({
         sim.blinkTimer = sim.isBlinking ? 0.13 : 2.2 + Math.random() * 2.5;
       }
 
-      // 1. Victory / Defeat
+      // 1. Victory / Defeat (true horizontal lying-down on defeat!)
       if (sim.outcome !== "none") {
         if (!sim.isGrounded) {
           sim.vy += 1200 * dt;
@@ -1253,7 +1235,8 @@ export function StickmanController({
           }
         }
         sim.animState = sim.outcome === "stickman-won" ? "victory" : "defeat";
-        sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-10 * dt));
+        const targetRot = sim.outcome === "user-won" ? 86 : 0;
+        sim.bodyRotation = lerp(sim.bodyRotation, targetRot, 1 - Math.exp(-8 * dt));
       } else if (sim.isDragging) {
         // 2. Dragging / Hanging (hold 0.32s to hang & swing!)
         sim.dragHoldTime += dt;
@@ -1297,32 +1280,11 @@ export function StickmanController({
             setBadge("bonk!", 0.7);
           }
 
-          // Card collision: hit card & fall instead of passing through!
-          const cx = sim.x + 40;
-          const cy = sim.y + 44;
-          const cards = getCardObstacles();
-          for (const card of cards) {
-            if (
-              cx >= card.left &&
-              cx <= card.right &&
-              cy >= card.top &&
-              cy <= card.bottom
-            ) {
-              sim.vx = -sim.vx * 0.35;
-              sim.vy = Math.max(80, sim.vy * 0.25);
-              sim.isThrown = false;
-              sim.targetY = sim.floorY;
-              showSpark(cx, cy);
-              onSlashAtRef.current?.(cx, cy, 55, sim.vx >= 0 ? 1 : -1);
-              setBadge("thud!", 0.7);
-              break;
-            }
-          }
-
+          // Pass right through cards, only rotating them as he flies through!
           onSlashAtRef.current?.(
             sim.x + 40,
             sim.y + 44,
-            66,
+            72,
             sim.vx >= 0 ? 1 : -1
           );
         } else {

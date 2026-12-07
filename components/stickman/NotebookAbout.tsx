@@ -83,13 +83,19 @@ export function NotebookAbout({
           </span>
         </h1>
 
-        <p className="max-w-2xl font-hand-body text-xl leading-relaxed text-[#25221F] sm:text-2xl">
+        <p
+          data-destructible="true"
+          className="max-w-2xl font-hand-body text-xl leading-relaxed text-[#25221F] sm:text-2xl"
+        >
           I&apos;m a computer science student and indie game developer. I enjoy
           building games, experimenting with mechanics, and figuring out how
           things work behind the scenes.
         </p>
 
-        <p className="max-w-2xl font-hand-body text-lg leading-relaxed text-[#777168] sm:text-xl">
+        <p
+          data-destructible="true"
+          className="max-w-2xl font-hand-body text-lg leading-relaxed text-[#777168] sm:text-xl"
+        >
           I focus on tactile movement, tight player feedback, and systemic
           mechanics — exploring gameplay programming, multiplayer systems,
           procedural generation, and 2D/3D game development across game jams and
@@ -101,20 +107,21 @@ export function NotebookAbout({
         <div className="space-y-2.5">
           <h2
             data-climbable="true"
+            data-destructible="true"
             className="font-hand-heading text-2xl font-bold text-[#25221F]"
           >
             Education &amp; Community
           </h2>
           <ul className="space-y-1.5 font-hand-body text-lg text-[#25221F]">
-            <li className="flex items-start gap-2">
+            <li data-destructible="true" className="flex items-start gap-2">
               <span className="text-[#D97736]">•</span>
               <span>SRM University-AP</span>
             </li>
-            <li className="flex items-start gap-2">
+            <li data-destructible="true" className="flex items-start gap-2">
               <span className="text-[#D97736]">•</span>
               <span>GDAI Student Ambassador Program</span>
             </li>
-            <li className="flex items-start gap-2">
+            <li data-destructible="true" className="flex items-start gap-2">
               <span className="text-[#D97736]">•</span>
               <span>SRM AP Game Development Club — Core Team</span>
             </li>
@@ -124,12 +131,14 @@ export function NotebookAbout({
         <div className="space-y-2.5">
           <h2
             data-climbable="true"
+            data-destructible="true"
             className="font-hand-heading text-2xl font-bold text-[#25221F]"
           >
             Achievements &amp; Awards
           </h2>
           <ul className="space-y-1.5 font-hand-body text-lg text-[#25221F]">
             <li
+              data-destructible="true"
               onMouseEnter={(e) => scheduleAnnotation("time-traveler-award", e)}
               onMouseLeave={cancelAnnotation}
               className="flex cursor-default items-start gap-2 rounded-sm px-1 transition-colors hover:bg-[#2866B2]/8"
@@ -138,6 +147,7 @@ export function NotebookAbout({
               <span>1st Place, Just a Hackathon — Time Traveler</span>
             </li>
             <li
+              data-destructible="true"
               onMouseEnter={(e) => scheduleAnnotation("nightmare-award", e)}
               onMouseLeave={cancelAnnotation}
               className="flex cursor-default items-start gap-2 rounded-sm px-1 transition-colors hover:bg-[#2866B2]/8"

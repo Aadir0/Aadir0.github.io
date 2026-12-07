@@ -77,19 +77,19 @@ export function NotebookStack({
   onInspectTech,
   onClearTech,
 }: NotebookStackProps) {
-  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [selectedItem, setSelectedItem] = useState<StackTechItem | null>(null);
 
   const handleSelect = (
     item: StackTechItem,
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    setSelectedName(item.name);
+    setSelectedItem(item);
     onInspectTech?.(item.name, item.description, rect.left + rect.width * 0.5);
   };
 
   const handleLeaveSection = () => {
-    setSelectedName(null);
+    setSelectedItem(null);
     onClearTech?.();
   };
 
@@ -111,13 +111,11 @@ export function NotebookStack({
           Languages &amp; Tools
         </h2>
         <p className="font-hand-body text-base text-[#777168] sm:text-lg">
-          Hover or tap any card — the stickman will hold up his board to explain
-          it.
+          Hover or tap any card to read a quick note on how I use it.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-7 md:grid-cols-2">
-        {/* Languages */}
         <div className="space-y-3">
           <h3
             data-destructible="true"
@@ -127,7 +125,7 @@ export function NotebookStack({
           </h3>
           <div className="flex flex-wrap gap-3.5 pt-1">
             {LANGUAGES.map((item) => {
-              const isActive = selectedName === item.name;
+              const isActive = selectedItem?.name === item.name;
               return (
                 <button
                   key={item.name}
@@ -151,7 +149,6 @@ export function NotebookStack({
           </div>
         </div>
 
-        {/* Tools */}
         <div className="space-y-3">
           <h3
             data-destructible="true"
@@ -161,7 +158,7 @@ export function NotebookStack({
           </h3>
           <div className="flex flex-wrap gap-3.5 pt-1">
             {TOOLS.map((item) => {
-              const isActive = selectedName === item.name;
+              const isActive = selectedItem?.name === item.name;
               return (
                 <button
                   key={item.name}
@@ -184,6 +181,22 @@ export function NotebookStack({
             })}
           </div>
         </div>
+      </div>
+
+      {/* Clean inline handwritten note (replaces the stickman-covering banner) */}
+      <div className="min-h-[56px] border-t border-dashed border-[#D8D2C7] pt-3">
+        {selectedItem ? (
+          <p className="font-hand-body text-base text-[#2866B2] sm:text-lg">
+            <span className="font-bold text-[#25221F]">
+              {selectedItem.name}:
+            </span>{" "}
+            {selectedItem.description}
+          </p>
+        ) : (
+          <p className="font-hand-body text-sm text-[#777168]">
+            Select any language or tool above to see notes.
+          </p>
+        )}
       </div>
     </section>
   );
