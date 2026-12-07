@@ -60,7 +60,9 @@ function getClimbablePlatforms(): Array<{
   left: number;
   right: number;
 }> {
-  const els = document.querySelectorAll<HTMLElement>('[data-climbable="true"]');
+  const els = document.querySelectorAll<HTMLElement>(
+    '[data-climbable="true"], [data-destructible-card="true"]'
+  );
   const result: Array<{ y: number; left: number; right: number }> = [];
   els.forEach((el) => {
     const r = el.getBoundingClientRect();
@@ -73,6 +75,19 @@ function getClimbablePlatforms(): Array<{
     }
   });
   return result;
+}
+
+function getCardObstacles(): DOMRect[] {
+  const els = document.querySelectorAll<HTMLElement>(
+    '[data-destructible-card="true"]'
+  );
+  const rects: DOMRect[] = [];
+  els.forEach((el) => {
+    if (el.style.opacity === "0") return;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) rects.push(r);
+  });
+  return rects;
 }
 
 type FightSubPhase =
@@ -845,7 +860,9 @@ export function StickmanController({
     chalkTitle: null as string | null,
     boardLift: 0,
     badgeTimer: 0,
+    lastBadgeAt: 0,
     sparkTimer: 0,
+    pendingSitOnLand: false,
     pose: {
       x: 160,
       y: 300,
@@ -877,6 +894,11 @@ export function StickmanController({
   });
 
   const setBadge = (text: string | null, duration = 1.4) => {
+    if (text) {
+      const now = performance.now() / 1000;
+      if (now - simRef.current.lastBadgeAt < 2.2) return;
+      simRef.current.lastBadgeAt = now;
+    }
     simRef.current.badgeTimer = text ? duration : 0;
     rigRef.current?.setBadge(text);
   };
@@ -985,6 +1007,7 @@ export function StickmanController({
       rigRef.current?.setSpeechBubble(null);
       sim.animState = "drawSword";
       sim.stateTimer = 0.45;
+      rigRef.current?.setCombatPassthrough(true);
       setBadge("en garde!", 1.4);
     } else if (sim.swordDrawn) {
       sim.swordDrawn = false;
@@ -993,6 +1016,7 @@ export function StickmanController({
       if (kunaiRef.current) kunaiRef.current.style.display = "none";
       sim.animState = "idle";
       sim.bodyRotation = 0;
+      rigRef.current?.setCombatPassthrough(false);
       rigRef.current?.setSpeechBubble(null);
       setBadge("phew!", 1.1);
     }
@@ -1076,7 +1100,7 @@ export function StickmanController({
     const handlePointerDown = (e: PointerEvent) => {
       if (!hasSwordRef.current || sim.outcome !== "none") return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest("[data-stickman-ignore]")) return;
+      if (target?.closest("[data-stickman-ignore], a, button")) return;
 
       const dirX = e.clientX >= sim.x + 40 ? 1 : -1;
       onSlashAtRef.current?.(e.clientX, e.clientY, 92, dirX);
@@ -1108,6 +1132,7 @@ export function StickmanController({
             sim.animState = "defeat";
             sim.kunai.active = false;
             if (kunaiRef.current) kunaiRef.current.style.display = "none";
+            rigRef.current?.setCombatPassthrough(false);
             rigRef.current?.setSpeechBubble(
               "You're really enjoying defeating the weak, aren't you?"
             );
@@ -1272,6 +1297,28 @@ export function StickmanController({
             setBadge("bonk!", 0.7);
           }
 
+          // Card collision: hit card & fall instead of passing through!
+          const cx = sim.x + 40;
+          const cy = sim.y + 44;
+          const cards = getCardObstacles();
+          for (const card of cards) {
+            if (
+              cx >= card.left &&
+              cx <= card.right &&
+              cy >= card.top &&
+              cy <= card.bottom
+            ) {
+              sim.vx = -sim.vx * 0.35;
+              sim.vy = Math.max(80, sim.vy * 0.25);
+              sim.isThrown = false;
+              sim.targetY = sim.floorY;
+              showSpark(cx, cy);
+              onSlashAtRef.current?.(cx, cy, 55, sim.vx >= 0 ? 1 : -1);
+              setBadge("thud!", 0.7);
+              break;
+            }
+          }
+
           onSlashAtRef.current?.(
             sim.x + 40,
             sim.y + 44,
@@ -1284,11 +1331,14 @@ export function StickmanController({
         }
 
         const targetFloor =
-          !sim.isThrown && sim.targetY !== null ? sim.targetY : sim.floorY;
+          !sim.isThrown && sim.targetY !== null
+            ? sim.targetY - FEET_OFFSET
+            : sim.floorY;
 
         if (sim.vy > 0 && sim.y >= targetFloor) {
           sim.y = targetFloor;
           const wasThrown = sim.isThrown;
+          const sitOnLand = sim.pendingSitOnLand;
           const impact = sim.vy;
           sim.vy = 0;
           sim.vx = 0;
@@ -1296,6 +1346,7 @@ export function StickmanController({
           sim.bodyRotation = 0;
           sim.isGrounded = true;
           sim.isThrown = false;
+          sim.pendingSitOnLand = false;
           sim.targetY = null;
 
           if (wasThrown) {
@@ -1303,6 +1354,9 @@ export function StickmanController({
             sim.animState = "lie";
             sim.stateTimer = 0.65;
             setBadge("oof!", 0.8);
+          } else if (sitOnLand) {
+            sim.animState = "sit";
+            sim.stateTimer = 2.6;
           } else if (impact > 240) {
             sim.animState = "land";
             sim.stateTimer = 0.22;
@@ -1313,7 +1367,9 @@ export function StickmanController({
           sim.animState = sim.isThrown
             ? "throw"
             : sim.vy < -20
-            ? "jump"
+            ? sim.pendingSitOnLand || sim.targetY !== null
+              ? "climb"
+              : "jump"
             : "fall";
         }
       } else if (hasSwordRef.current) {
@@ -1372,6 +1428,7 @@ export function StickmanController({
                 if (sim.playerHp <= 0) {
                   sim.outcome = "stickman-won";
                   sim.animState = "victory";
+                  rigRef.current?.setCombatPassthrough(false);
                   rigRef.current?.setSpeechBubble(
                     "HAHA! You lost! Now restore my notebook!"
                   );
@@ -1464,7 +1521,7 @@ export function StickmanController({
               // Drop gently back down after sitting/climbing on a heading
               sim.isGrounded = false;
               sim.vy = -120;
-              sim.targetY = sim.floorY;
+              sim.targetY = null;
             } else {
               sim.animState = "idle";
             }
@@ -1476,14 +1533,17 @@ export function StickmanController({
             if (sim.targetMode === "interact") {
               sim.animState = "interact";
               sim.stateTimer = 0.5;
-            } else if (sim.targetMode === "sitWord") {
-              if (sim.targetY !== null) sim.y = sim.targetY - FEET_OFFSET;
-              sim.animState = "sit";
-              sim.stateTimer = 2.6;
-            } else if (sim.targetMode === "climb") {
-              if (sim.targetY !== null) sim.y = sim.targetY - FEET_OFFSET;
+            } else if (
+              (sim.targetMode === "sitWord" || sim.targetMode === "climb") &&
+              sim.targetY !== null
+            ) {
+              // Actually climb/jump UP toward the word/card instead of teleporting!
+              const destY = sim.targetY - FEET_OFFSET;
+              const rise = Math.max(40, sim.y - destY);
+              sim.vy = -clamp(Math.sqrt(2 * 1280 * rise) + 40, 320, 720);
+              sim.isGrounded = false;
+              sim.pendingSitOnLand = sim.targetMode === "sitWord";
               sim.animState = "climb";
-              sim.stateTimer = 0.85;
             } else {
               sim.animState = "idle";
             }

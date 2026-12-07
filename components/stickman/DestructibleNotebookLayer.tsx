@@ -18,6 +18,7 @@ interface PhysicsFragment {
   vx: number;
   vy: number;
   angle: number;
+  targetAngle: number;
   angVel: number;
   displaced: boolean;
   restoring: boolean;
@@ -96,27 +97,38 @@ export const DestructibleNotebookLayer = forwardRef<
           }
           el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
         } else if (b.displaced) {
-          anyActive = true;
-          b.vy += 760 * dt;
-          b.x += b.vx * dt;
-          b.y += b.vy * dt;
-          b.angle += b.angVel * dt;
-
-          const maxBottom = window.innerHeight - Math.min(b.height + 12, 86);
-          if (b.y > maxBottom) {
-            b.y = maxBottom;
-            b.vy = -Math.abs(b.vy) * 0.28;
-            b.vx *= 0.7;
-            b.angVel *= 0.52;
-            if (Math.abs(b.vy) < 28) {
-              b.vy = 0;
-              b.vx *= 0.82;
-              b.angVel = 0;
-              if (Math.abs(b.vx) < 4) b.vx = 0;
+          if (b.isCard) {
+            // Cards stay in place and rotate to a random crooked angle!
+            const blend = 1 - Math.exp(-12 * dt);
+            const diff = b.targetAngle - b.angle;
+            if (Math.abs(diff) > 0.3) {
+              anyActive = true;
+              b.angle += diff * blend;
+              el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
             }
+          } else {
+            anyActive = true;
+            b.vy += 760 * dt;
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.angle += b.angVel * dt;
+
+            const maxBottom = window.innerHeight - Math.min(b.height + 12, 52);
+            if (b.y > maxBottom) {
+              b.y = maxBottom;
+              b.vy = -Math.abs(b.vy) * 0.28;
+              b.vx *= 0.7;
+              b.angVel *= 0.52;
+              if (Math.abs(b.vy) < 26) {
+                b.vy = 0;
+                b.vx *= 0.82;
+                b.angVel = 0;
+                if (Math.abs(b.vx) < 3) b.vx = 0;
+              }
+            }
+            b.x = Math.max(8, Math.min(window.innerWidth - 28, b.x));
+            el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
           }
-          b.x = Math.max(8, Math.min(window.innerWidth - Math.min(b.width, 140), b.x));
-          el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
         }
       }
 
@@ -150,10 +162,9 @@ export const DestructibleNotebookLayer = forwardRef<
     if (!containerRef.current) return;
     if (fragmentsRef.current.length > 0) return;
 
-    const maxChars = window.innerWidth < 768 ? 55 : 105;
     const list: PhysicsFragment[] = [];
 
-    // 1. Capture individual letters of [data-destructible="true"]
+    // 1. Capture ALL characters of each visible [data-destructible="true"] element (never cut an element mid-word!)
     const textEls = Array.from(
       document.querySelectorAll<HTMLElement>('[data-destructible="true"]')
     );
@@ -161,7 +172,6 @@ export const DestructibleNotebookLayer = forwardRef<
     for (const el of textEls) {
       const rect = el.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > window.innerHeight) continue;
-      if (list.length >= maxChars) break;
 
       const style = window.getComputedStyle(el);
       const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
@@ -172,7 +182,6 @@ export const DestructibleNotebookLayer = forwardRef<
       while ((node = walker.nextNode())) {
         const text = node.textContent ?? "";
         for (let i = 0; i < text.length; i++) {
-          if (list.length >= maxChars) break;
           const ch = text[i];
           if (ch.trim() === "") continue;
           const range = document.createRange();
@@ -192,6 +201,7 @@ export const DestructibleNotebookLayer = forwardRef<
             vx: 0,
             vy: 0,
             angle: 0,
+            targetAngle: 0,
             angVel: 0,
             displaced: false,
             restoring: false,
@@ -225,6 +235,7 @@ export const DestructibleNotebookLayer = forwardRef<
         vx: 0,
         vy: 0,
         angle: 0,
+        targetAngle: 0,
         angVel: 0,
         displaced: false,
         restoring: false,
@@ -258,7 +269,6 @@ export const DestructibleNotebookLayer = forwardRef<
 
   useImperativeHandle(ref, () => ({
     clearTargetsCache() {
-      // Only clear untouched cached targets when switching sections
       const hasDisplaced = fragmentsRef.current.some((f) => f.displaced);
       if (!hasDisplaced) {
         fragmentsRef.current = [];
@@ -275,7 +285,7 @@ export const DestructibleNotebookLayer = forwardRef<
         if (b.displaced || b.restoring) continue;
         const cx = b.origX + b.width * 0.5;
         const cy = b.origY + b.height * 0.5;
-        if (Math.hypot(cx - x, cy - y) <= radius + (b.isCard ? 28 : 0)) {
+        if (Math.hypot(cx - x, cy - y) <= radius + (b.isCard ? 30 : 0)) {
           newlyBrokenOwners.add(b.ownerEl);
         }
       }
@@ -323,26 +333,35 @@ export const DestructibleNotebookLayer = forwardRef<
           const cy = b.origY + b.height * 0.5;
           if (Math.hypot(cx - x, cy - y) <= radius * 1.45 + (b.isCard ? 36 : 0)) {
             b.displaced = true;
-            // Controlled, lower bounce so letters & cards stay inside the notebook!
-            b.vx =
-              dirX * (85 + Math.random() * 125) + (Math.random() - 0.5) * 70;
-            b.vy = -(65 + Math.random() * 85);
-            b.angVel = (Math.random() - 0.5) * (b.isCard ? 160 : 320);
+            if (b.isCard) {
+              // Cards stay in place and just tilt/rotate at a random angle!
+              const sign = Math.random() < 0.5 ? -1 : 1;
+              b.targetAngle = sign * (12 + Math.random() * 34);
+            } else {
+              b.vx =
+                dirX * (85 + Math.random() * 125) + (Math.random() - 0.5) * 70;
+              b.vy = -(65 + Math.random() * 85);
+              b.angVel = (Math.random() - 0.5) * 320;
+            }
             hitAny = true;
           }
         }
       }
 
-      // Scatter already-materialized pieces if struck again
       for (const b of fragmentsRef.current) {
         if (!b.node || b.displaced || b.restoring) continue;
         const cx = b.x + b.width * 0.5;
         const cy = b.y + b.height * 0.5;
         if (Math.hypot(cx - x, cy - y) <= radius) {
           b.displaced = true;
-          b.vx = dirX * (85 + Math.random() * 125) + (Math.random() - 0.5) * 70;
-          b.vy = -(65 + Math.random() * 85);
-          b.angVel = (Math.random() - 0.5) * 260;
+          if (b.isCard) {
+            const sign = Math.random() < 0.5 ? -1 : 1;
+            b.targetAngle = sign * (12 + Math.random() * 34);
+          } else {
+            b.vx = dirX * (85 + Math.random() * 125) + (Math.random() - 0.5) * 70;
+            b.vy = -(65 + Math.random() * 85);
+            b.angVel = (Math.random() - 0.5) * 260;
+          }
           hitAny = true;
         }
       }

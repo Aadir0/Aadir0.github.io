@@ -8,6 +8,7 @@ export interface StickmanRigHandle {
   setBadge: (text: string | null) => void;
   setSpeechBubble: (text: string | null) => void;
   setChalkboardContent: (title: string | null, description?: string | null) => void;
+  setCombatPassthrough: (passthrough: boolean) => void;
 }
 
 export interface StickmanCharacterProps {
@@ -142,15 +143,42 @@ export const StickmanCharacter = forwardRef<
           `rotate(${p.penAngle.toFixed(1)} 40 63)`
         );
       }
-      // Front-held board centered in front of stickman's chest, gripped by both hands
+
+      // Clamp badge & speech bubble safely inside viewport
+      const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
+      const center = p.x + 40;
+      if (badgeRef.current) {
+        const shiftX =
+          center < 70 ? 70 - center : center > vw - 70 ? vw - 70 - center : 0;
+        badgeRef.current.style.transform = `translate3d(calc(-50% + ${shiftX.toFixed(1)}px), 0, 0)`;
+      }
+      if (speechRef.current) {
+        const halfW = 116;
+        const shiftX =
+          center < halfW + 12
+            ? halfW + 12 - center
+            : center > vw - halfW - 12
+            ? vw - halfW - 12 - center
+            : 0;
+        speechRef.current.style.transform = `translate3d(calc(-50% + ${shiftX.toFixed(1)}px), 0, 0)`;
+      }
+
+      // Front-held board centered across chest, lifted safely above bottom viewport edge!
       if (boardContainerRef.current) {
         if (p.showChalkboard && p.boardLift > 0.02) {
           boardContainerRef.current.style.display = "block";
           boardContainerRef.current.style.opacity = String(
             Math.min(1, p.boardLift * 1.3)
           );
+          const halfBoard = 118;
+          const shiftX =
+            center < halfBoard + 12
+              ? halfBoard + 12 - center
+              : center > vw - halfBoard - 12
+              ? vw - halfBoard - 12 - center
+              : 0;
           const liftY = (1 - p.boardLift) * 14;
-          boardContainerRef.current.style.transform = `translateX(-50%) translateY(${liftY.toFixed(1)}px) scale(${(0.88 + p.boardLift * 0.12).toFixed(3)})`;
+          boardContainerRef.current.style.transform = `translate3d(calc(-50% + ${shiftX.toFixed(1)}px), ${liftY.toFixed(1)}px, 0) scale(${(0.88 + p.boardLift * 0.12).toFixed(3)})`;
         } else {
           boardContainerRef.current.style.display = "none";
         }
@@ -185,6 +213,10 @@ export const StickmanCharacter = forwardRef<
         boardDescRef.current.textContent = description ?? "";
       }
     },
+    setCombatPassthrough(passthrough: boolean) {
+      if (!rootRef.current) return;
+      rootRef.current.style.pointerEvents = passthrough ? "none" : "auto";
+    },
   }));
 
   return (
@@ -200,21 +232,21 @@ export const StickmanCharacter = forwardRef<
       {/* Micro callout badge */}
       <div
         ref={badgeRef}
-        className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#25221F]/35 bg-[#F3EFE6]/95 px-2 py-0.5 font-hand-body text-xs text-[#25221F] opacity-0 transition-opacity duration-150"
+        className="pointer-events-none absolute -top-6 left-1/2 whitespace-nowrap rounded-full border border-[#25221F]/35 bg-[#F3EFE6]/95 px-2 py-0.5 font-hand-body text-xs text-[#25221F] opacity-0 transition-opacity duration-150"
       />
 
       {/* Dramatic Victory / Defeat Speech Bubble */}
       <div
         ref={speechRef}
         style={{ display: "none" }}
-        className="pointer-events-none absolute -top-20 left-1/2 w-56 -translate-x-1/2 rounded-md border-2 border-[#25221F] bg-[#FAF6EE] px-3 py-2 text-center font-hand-body text-sm leading-snug text-[#25221F] shadow-sm"
+        className="pointer-events-none absolute -top-20 left-1/2 w-56 rounded-md border-2 border-[#25221F] bg-[#FAF6EE] px-3 py-2 text-center font-hand-body text-sm leading-snug text-[#25221F] shadow-sm"
       />
 
-      {/* Front-held Blackboard gripped by both hands */}
+      {/* Front-held Blackboard gripped by both hands, positioned above bottom edge so it never clips */}
       <div
         ref={boardContainerRef}
         style={{ display: "none" }}
-        className="pointer-events-none absolute top-[38px] left-1/2 z-50 w-[236px] rounded-sm border-2 border-[#25221F] bg-[#222622] px-3.5 py-2.5 text-center text-[#F3EFE6] shadow-md"
+        className="pointer-events-none absolute bottom-[34px] left-1/2 z-50 w-[236px] rounded-sm border-2 border-[#25221F] bg-[#222622] px-3.5 py-2.5 text-center text-[#F3EFE6] shadow-md"
       >
         <div
           ref={boardTitleRef}
@@ -356,15 +388,15 @@ export const StickmanCharacter = forwardRef<
                   />
                   <path
                     ref={swingArcRef}
-                    d="M44 35 Q58 46 48 62"
+                    d="M42 28 Q64 44 44 68"
                     stroke="#D97736"
-                    strokeWidth="1.8"
+                    strokeWidth="2"
                     strokeDasharray="3 3"
                     style={{ display: "none" }}
                   />
                 </g>
 
-                {/* Slim, naturally aligned dark-blue pen (#2866B2) held at hand tip (40, 63) */}
+                {/* Slim dark-blue pen (#2866B2) */}
                 <g ref={penRef} style={{ display: "none" }}>
                   <rect
                     x="39.2"
