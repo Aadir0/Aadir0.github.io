@@ -11,13 +11,14 @@ export interface StickmanRigHandle {
 }
 
 export interface StickmanCharacterProps {
+  darkPaper?: boolean;
   onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
 }
 
 export const StickmanCharacter = forwardRef<
   StickmanRigHandle,
   StickmanCharacterProps
->(function StickmanCharacter({ onPointerDown }, ref) {
+>(function StickmanCharacter({ darkPaper = false, onPointerDown }, ref) {
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyScaleRef = useRef<SVGGElement>(null);
   const torsoRef = useRef<SVGGElement>(null);
@@ -181,6 +182,9 @@ export const StickmanCharacter = forwardRef<
     },
   }));
 
+  const ink = darkPaper ? "#E8E4DC" : "#25221F";
+  const paper = darkPaper ? "#2B2B2A" : "#F3EFE6";
+
   return (
     <div
       ref={rootRef}
@@ -193,16 +197,23 @@ export const StickmanCharacter = forwardRef<
     >
       <div
         ref={badgeRef}
-        className="pointer-events-none absolute -top-6 left-1/2 whitespace-nowrap rounded-full border border-[#25221F]/35 bg-[#F3EFE6]/95 px-2 py-0.5 font-hand-body text-xs text-[#25221F] opacity-0 transition-opacity duration-150"
+        className={`pointer-events-none absolute -top-6 left-1/2 whitespace-nowrap rounded-full border px-2 py-0.5 font-hand-body text-xs opacity-0 transition-opacity duration-150 ${
+          darkPaper
+            ? "border-[#E8E4DC]/35 bg-[#353533]/95 text-[#E8E4DC]"
+            : "border-[#25221F]/35 bg-[#F3EFE6]/95 text-[#25221F]"
+        }`}
       />
 
       <div
         ref={speechRef}
         style={{ display: "none" }}
-        className="pointer-events-none absolute -top-16 left-1/2 w-56 rounded-md border-2 border-[#25221F] bg-[#FAF6EE] px-3 py-2 text-center font-hand-body text-sm leading-snug text-[#25221F] shadow-sm"
+        className={`pointer-events-none absolute -top-16 left-1/2 w-56 rounded-md border-2 px-3 py-2 text-center font-hand-body text-sm leading-snug shadow-sm ${
+          darkPaper
+            ? "border-[#E8E4DC] bg-[#353533] text-[#E8E4DC]"
+            : "border-[#25221F] bg-[#FAF6EE] text-[#25221F]"
+        }`}
       />
 
-      {/* Pure GPU-composited hand-drawn vector paths (no CPU SVG displacement filter) */}
       <svg
         viewBox="0 0 80 96"
         className="h-full w-full overflow-visible"
@@ -214,18 +225,17 @@ export const StickmanCharacter = forwardRef<
           cy="89"
           rx="11"
           ry="2"
-          fill="#25221F"
+          fill={ink}
           fillOpacity="0.14"
         />
 
         <g
           ref={bodyScaleRef}
-          stroke="#25221F"
+          stroke={ink}
           strokeWidth="2.3"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {/* Back Leg (Left) */}
           <g ref={lUpperLegRef}>
             <path d="M40 58 Q39 65 40 73" />
             <g ref={lLowerLegRef}>
@@ -234,7 +244,6 @@ export const StickmanCharacter = forwardRef<
             </g>
           </g>
 
-          {/* Front Leg (Right) */}
           <g ref={rUpperLegRef}>
             <path d="M40 58 Q41 65 40 73" />
             <g ref={rLowerLegRef}>
@@ -243,7 +252,6 @@ export const StickmanCharacter = forwardRef<
             </g>
           </g>
 
-          {/* Torso + Upper Body */}
           <g ref={torsoRef}>
             <g ref={lUpperArmRef}>
               <path d="M40 37 Q39 44 40 51" />
@@ -257,23 +265,11 @@ export const StickmanCharacter = forwardRef<
             <g ref={headRef}>
               <path
                 d="M40 12 C46.8 11.8, 50.5 16.8, 50.2 22.8 C49.9 28.8, 45.2 32.5, 39.8 32.3 C34.1 32.1, 30.2 27.9, 30.4 22.1 C30.6 16.4, 34.8 12.2, 40 12 Z"
-                fill="#F3EFE6"
+                fill={paper}
               />
               <g ref={eyesOpenRef}>
-                <circle
-                  cx="38.2"
-                  cy="21.5"
-                  r="1.15"
-                  fill="#25221F"
-                  stroke="none"
-                />
-                <circle
-                  cx="44.2"
-                  cy="21.5"
-                  r="1.15"
-                  fill="#25221F"
-                  stroke="none"
-                />
+                <circle cx="38.2" cy="21.5" r="1.15" fill={ink} stroke="none" />
+                <circle cx="44.2" cy="21.5" r="1.15" fill={ink} stroke="none" />
               </g>
               <g ref={eyesBlinkRef} style={{ display: "none" }}>
                 <path d="M36.8 21.5 L39.8 21.5" strokeWidth="1.5" />
@@ -297,8 +293,8 @@ export const StickmanCharacter = forwardRef<
                   />
                   <path
                     d="M40 63 L40 36 L42.5 39 L40 33 L37.5 39 L40 36"
-                    fill="#F3EFE6"
-                    stroke="#25221F"
+                    fill={paper}
+                    stroke={ink}
                     strokeWidth="1.8"
                   />
                   <path

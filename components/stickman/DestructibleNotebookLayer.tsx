@@ -20,6 +20,7 @@ interface PhysicsFragment {
   angle: number;
   targetAngle: number;
   angVel: number;
+  settleY: number;
   displaced: boolean;
   restoring: boolean;
   node: HTMLElement | null;
@@ -47,10 +48,12 @@ export const DestructibleNotebookLayer = forwardRef<
 >(function DestructibleNotebookLayer({ active, onDestroyedChange }, ref) {
   const containerRef = useRef<HTMLDivElement>(null);
   const fragmentsRef = useRef<PhysicsFragment[]>([]);
+  const capturedOwnersRef = useRef<Set<HTMLElement>>(new Set());
   const hiddenElsRef = useRef<Set<HTMLElement>>(new Set());
   const restoringCallbackRef = useRef<(() => void) | null>(null);
   const restoringRef = useRef(false);
   const rafRef = useRef<number>(0);
+  const lastSlashCheckRef = useRef<number>(0);
   const onDestroyedRef = useRef(onDestroyedChange);
   onDestroyedRef.current = onDestroyedChange;
 
@@ -107,27 +110,27 @@ export const DestructibleNotebookLayer = forwardRef<
               el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
             }
           } else {
-            anyActive = true;
-            b.vy += 760 * dt;
-            b.x += b.vx * dt;
-            b.y += b.vy * dt;
-            b.angle += b.angVel * dt;
+            if (b.vy !== 0 || b.vx !== 0 || b.y < b.settleY) {
+              anyActive = true;
+              b.vy += 760 * dt;
+              b.x += b.vx * dt;
+              b.y += b.vy * dt;
+              b.angle += b.angVel * dt;
 
-            const maxBottom = window.innerHeight - Math.min(b.height + 12, 48);
-            if (b.y > maxBottom) {
-              b.y = maxBottom;
-              b.vy = -Math.abs(b.vy) * 0.28;
-              b.vx *= 0.7;
-              b.angVel *= 0.52;
-              if (Math.abs(b.vy) < 26) {
-                b.vy = 0;
-                b.vx *= 0.82;
-                b.angVel = 0;
-                if (Math.abs(b.vx) < 3) b.vx = 0;
+              if (b.y > b.settleY) {
+                b.y = b.settleY;
+                b.vy = -Math.abs(b.vy) * 0.26;
+                b.vx *= 0.68;
+                b.angVel *= 0.5;
+                if (Math.abs(b.vy) < 26) {
+                  b.vy = 0;
+                  b.vx = 0;
+                  b.angVel = 0;
+                }
               }
+              b.x = Math.max(8, Math.min(window.innerWidth - 28, b.x));
+              el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
             }
-            b.x = Math.max(8, Math.min(window.innerWidth - 28, b.x));
-            el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
           }
         }
       }
@@ -140,6 +143,7 @@ export const DestructibleNotebookLayer = forwardRef<
         hiddenElsRef.current.clear();
         if (containerRef.current) containerRef.current.innerHTML = "";
         fragmentsRef.current = [];
+        capturedOwnersRef.current.clear();
         onDestroyedRef.current?.(false);
         const cb = restoringCallbackRef.current;
         restoringCallbackRef.current = null;
@@ -158,20 +162,31 @@ export const DestructibleNotebookLayer = forwardRef<
     rafRef.current = window.requestAnimationFrame(tick);
   };
 
-  const captureTargets = () => {
+  // Lazy spatial capture: only measures elements near (x, y) that haven't been captured yet!
+  // Zero layout thrash on far-away elements, and guarantees async LeetCode cells get captured.
+  const captureNearPoint = (x: number, y: number, radius: number) => {
     if (!containerRef.current) return;
-    if (fragmentsRef.current.length > 0) return;
+    const list = fragmentsRef.current;
+    const captured = capturedOwnersRef.current;
+    const maxBottom = window.innerHeight - 36;
 
-    const list: PhysicsFragment[] = [];
-
-    // 1. Text letters [data-destructible="true"]
-    const textEls = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-destructible="true"]')
+    const textEls = document.querySelectorAll<HTMLElement>(
+      '[data-destructible="true"]'
     );
-    for (const el of textEls) {
+    textEls.forEach((el) => {
+      if (captured.has(el)) return;
       const rect = el.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > window.innerHeight) continue;
+      if (
+        rect.width === 0 ||
+        x < rect.left - radius - 20 ||
+        x > rect.right + radius + 20 ||
+        y < rect.top - radius - 20 ||
+        y > rect.bottom + radius + 20
+      ) {
+        return;
+      }
 
+      captured.add(el);
       const style = window.getComputedStyle(el);
       const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       const color = style.color;
@@ -189,6 +204,14 @@ export const DestructibleNotebookLayer = forwardRef<
           const charRect = range.getBoundingClientRect();
           if (charRect.width === 0 || charRect.height === 0) continue;
 
+          // ~45% of letters settle on a ruled line mid-page; others fall to bottom floor
+          const settleOnLine = Math.random() < 0.45;
+          const lineOffset = Math.floor(2 + Math.random() * 6) * 32;
+          const rawSettle = settleOnLine
+            ? Math.round((charRect.top + lineOffset) / 32) * 32 - charRect.height + 2
+            : maxBottom;
+          const settleY = Math.min(maxBottom, Math.max(charRect.top + 28, rawSettle));
+
           list.push({
             ownerEl: el,
             origX: charRect.left,
@@ -202,6 +225,7 @@ export const DestructibleNotebookLayer = forwardRef<
             angle: 0,
             targetAngle: 0,
             angVel: 0,
+            settleY,
             displaced: false,
             restoring: false,
             node: null,
@@ -212,17 +236,26 @@ export const DestructibleNotebookLayer = forwardRef<
           });
         }
       }
-    }
+    });
 
-    // 2. Green contribution cells [data-destructible-cell="true"]
-    const cellEls = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-destructible-cell="true"]')
+    const cellEls = document.querySelectorAll<HTMLElement>(
+      '[data-destructible-cell="true"]'
     );
-    for (const el of cellEls) {
+    cellEls.forEach((el) => {
+      if (captured.has(el)) return;
       const rect = el.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > window.innerHeight || rect.width === 0) {
-        continue;
+      if (
+        rect.width === 0 ||
+        Math.hypot(rect.left + rect.width * 0.5 - x, rect.top + rect.height * 0.5 - y) >
+          radius + 36
+      ) {
+        return;
       }
+      captured.add(el);
+      const settleY = Math.min(
+        maxBottom,
+        Math.max(rect.top + 32, maxBottom - Math.random() * 24)
+      );
       list.push({
         ownerEl: el,
         origX: rect.left,
@@ -236,23 +269,31 @@ export const DestructibleNotebookLayer = forwardRef<
         angle: 0,
         targetAngle: 0,
         angVel: 0,
+        settleY,
         displaced: false,
         restoring: false,
         node: null,
         kind: "cell",
         bgColor: el.style.backgroundColor || "#4E9A59",
       });
-    }
+    });
 
-    // 3. Rotating cards [data-destructible-card="true"]
-    const cardEls = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-destructible-card="true"]')
+    const cardEls = document.querySelectorAll<HTMLElement>(
+      '[data-destructible-card="true"]'
     );
-    for (const el of cardEls) {
+    cardEls.forEach((el) => {
+      if (captured.has(el)) return;
       const rect = el.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > window.innerHeight || rect.width === 0) {
-        continue;
+      if (
+        rect.width === 0 ||
+        x < rect.left - radius - 30 ||
+        x > rect.right + radius + 30 ||
+        y < rect.top - radius - 30 ||
+        y > rect.bottom + radius + 30
+      ) {
+        return;
       }
+      captured.add(el);
       list.push({
         ownerEl: el,
         origX: rect.left,
@@ -266,14 +307,13 @@ export const DestructibleNotebookLayer = forwardRef<
         angle: 0,
         targetAngle: 0,
         angVel: 0,
+        settleY: rect.top,
         displaced: false,
         restoring: false,
         node: null,
         kind: "card",
       });
-    }
-
-    fragmentsRef.current = list;
+    });
   };
 
   useEffect(() => {
@@ -284,6 +324,7 @@ export const DestructibleNotebookLayer = forwardRef<
       });
       hiddenElsRef.current.clear();
       fragmentsRef.current = [];
+      capturedOwnersRef.current.clear();
       restoringRef.current = false;
       if (containerRef.current) containerRef.current.innerHTML = "";
     }
@@ -301,11 +342,16 @@ export const DestructibleNotebookLayer = forwardRef<
       const hasDisplaced = fragmentsRef.current.some((f) => f.displaced);
       if (!hasDisplaced) {
         fragmentsRef.current = [];
+        capturedOwnersRef.current.clear();
       }
     },
     slashAt(x: number, y: number, radius: number, dirX: number) {
       if (!active) return false;
-      captureTargets();
+      const now = performance.now();
+      if (now - lastSlashCheckRef.current < 45) return false;
+      lastSlashCheckRef.current = now;
+
+      captureNearPoint(x, y, radius);
 
       let hitAny = false;
       const newlyBrokenOwners = new Set<HTMLElement>();
@@ -401,24 +447,6 @@ export const DestructibleNotebookLayer = forwardRef<
         containerRef.current.appendChild(docFrag);
       }
 
-      for (const b of fragmentsRef.current) {
-        if (!b.node || b.displaced || b.restoring) continue;
-        const cx = b.x + b.width * 0.5;
-        const cy = b.y + b.height * 0.5;
-        if (Math.hypot(cx - x, cy - y) <= radius) {
-          b.displaced = true;
-          if (b.kind === "card") {
-            const sign = Math.random() < 0.5 ? -1 : 1;
-            b.targetAngle = sign * (12 + Math.random() * 34);
-          } else {
-            b.vx = dirX * (85 + Math.random() * 125) + (Math.random() - 0.5) * 70;
-            b.vy = -(65 + Math.random() * 85);
-            b.angVel = (Math.random() - 0.5) * 260;
-          }
-          hitAny = true;
-        }
-      }
-
       if (hitAny) {
         onDestroyedRef.current?.(true);
         ensureLoopRunning();
@@ -432,6 +460,7 @@ export const DestructibleNotebookLayer = forwardRef<
           el.style.opacity = "";
         });
         hiddenElsRef.current.clear();
+        capturedOwnersRef.current.clear();
         onDestroyedRef.current?.(false);
         onComplete?.();
         return;

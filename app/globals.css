@@ -378,6 +378,14 @@ html[data-modern-cursor="true"] * {
   background-attachment: scroll;
 }
 
+.ruled-paper-dark {
+  background-color: #2B2B2A;
+  background-image:
+    linear-gradient(to bottom, transparent 31px, #3C3B38 31px, #3C3B38 32px);
+  background-size: 100% 32px;
+  background-attachment: scroll;
+}
+
 .font-hand-heading {
   font-family: var(--font-hand-heading), "Caveat", cursive, sans-serif;
   letter-spacing: -0.01em;

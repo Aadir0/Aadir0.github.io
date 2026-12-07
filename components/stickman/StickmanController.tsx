@@ -11,6 +11,7 @@ import type {
 
 interface StickmanControllerProps {
   hasSword: boolean;
+  darkPaper?: boolean;
   externalEvent: StickmanExternalEvent | null;
   onSlashAt?: (x: number, y: number, radius: number, dirX: number) => void;
   onCombatOutcome?: (outcome: CombatOutcome) => void;
@@ -227,18 +228,39 @@ function computeTargetPose(
     }
     case "lie":
       return {
-        lean: 76,
-        scaleX: 1.07,
-        scaleY: 0.88,
-        headTilt: 18,
-        lUpperArm: 38,
+        lean: 4,
+        scaleX: 1,
+        scaleY: 1,
+        headTilt: 14,
+        lUpperArm: -28,
         lLowerArm: 10,
-        rUpperArm: -42,
-        rLowerArm: -15,
-        lUpperLeg: 18,
-        lLowerLeg: 14,
+        rUpperArm: 42,
+        rLowerArm: -16,
+        lUpperLeg: 6,
+        lLowerLeg: 8,
         rUpperLeg: -8,
-        rLowerLeg: 18,
+        rLowerLeg: 10,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
+    case "standUp":
+      return {
+        lean: 28,
+        scaleX: 1.03,
+        scaleY: 0.94,
+        headTilt: 10,
+        lUpperArm: -42,
+        lLowerArm: -12,
+        rUpperArm: -52,
+        rLowerArm: -16,
+        lUpperLeg: -36,
+        lLowerLeg: 58,
+        rUpperLeg: 24,
+        rLowerLeg: 38,
         swordAngle: 0,
         showSword: false,
         showPen: false,
@@ -630,19 +652,20 @@ function computeTargetPose(
       };
     }
     case "sit":
+      // Wall-sit / hunched knees pose (forearms resting on knees like reference photo)
       return {
-        lean: -6,
+        lean: -10,
         scaleX: 1,
-        scaleY: 0.94,
-        headTilt: Math.sin(t * 1.4) * 4,
-        lUpperArm: 18,
-        lLowerArm: -28,
-        rUpperArm: -14,
-        rLowerArm: -28,
-        lUpperLeg: -72,
-        lLowerLeg: 68,
-        rUpperLeg: -66,
-        rLowerLeg: 64,
+        scaleY: 0.92,
+        headTilt: 6 + Math.sin(t * 1.2) * 3,
+        lUpperArm: -54,
+        lLowerArm: -38,
+        rUpperArm: -48,
+        rLowerArm: -38,
+        lUpperLeg: -84,
+        lLowerLeg: 90,
+        rUpperLeg: -78,
+        rLowerLeg: 86,
         swordAngle: 0,
         showSword: false,
         showPen: false,
@@ -769,6 +792,7 @@ function computeTargetPose(
 
 export function StickmanController({
   hasSword,
+  darkPaper = false,
   externalEvent,
   onSlashAt,
   onCombatOutcome,
@@ -1325,7 +1349,9 @@ export function StickmanController({
           if (wasThrown) {
             onThrowChangeRef.current?.(false);
             sim.animState = "lie";
-            sim.stateTimer = 0.65;
+            sim.bodyRotation = 86;
+            sim.y = sim.floorY + 18;
+            sim.stateTimer = 0.72;
             setBadge("oof!", 0.8);
           } else if (sitOnLand) {
             sim.animState = "sit";
@@ -1464,7 +1490,15 @@ export function StickmanController({
         }
       } else {
         // 5. Grounded Free Movement & Autonomous Personality
-        sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-12 * dt));
+        if (sim.animState === "lie") {
+          sim.bodyRotation = lerp(sim.bodyRotation, 86, 1 - Math.exp(-12 * dt));
+          sim.y = lerp(sim.y, sim.floorY + 18, 1 - Math.exp(-12 * dt));
+        } else if (sim.animState === "standUp") {
+          sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-9 * dt));
+          sim.y = lerp(sim.y, sim.floorY, 1 - Math.exp(-9 * dt));
+        } else {
+          sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-12 * dt));
+        }
 
         const boardTarget = sim.chalkTitle ? 1 : 0;
         sim.boardLift = lerp(sim.boardLift, boardTarget, 1 - Math.exp(-10 * dt));
@@ -1490,7 +1524,14 @@ export function StickmanController({
             if (sim.animState === "write") {
               onWritingChangeRef.current?.(false);
             }
-            if (sim.y < sim.floorY - 8) {
+            if (sim.animState === "lie") {
+              sim.animState = "standUp";
+              sim.stateTimer = 0.45;
+            } else if (sim.animState === "standUp") {
+              sim.y = sim.floorY;
+              sim.bodyRotation = 0;
+              sim.animState = "idle";
+            } else if (sim.y < sim.floorY - 8) {
               // Drop gently back down after sitting/climbing on a heading
               sim.isGrounded = false;
               sim.vy = -120;
@@ -1506,6 +1547,11 @@ export function StickmanController({
             if (sim.targetMode === "interact") {
               sim.animState = "interact";
               sim.stateTimer = 0.5;
+            } else if (sim.targetMode === "sitWord" && sim.targetY === null) {
+              // Side-wall sit: face away from wall leaning back!
+              sim.facing = sim.x < window.innerWidth * 0.5 ? 1 : -1;
+              sim.animState = "sit";
+              sim.stateTimer = 3.2;
             } else if (
               (sim.targetMode === "sitWord" || sim.targetMode === "climb") &&
               sim.targetY !== null
@@ -1571,22 +1617,30 @@ export function StickmanController({
                 sim.targetMode = "roam";
                 sim.aiNextSwitch = 2.6 + Math.random() * 1.8;
               } else if (choice === "sit") {
-                const platforms = getClimbablePlatforms();
-                if (platforms.length > 0) {
-                  const p =
-                    platforms[Math.floor(Math.random() * platforms.length)];
-                  sim.targetX = clamp(
-                    p.left + Math.random() * Math.max(20, p.right - p.left),
-                    16,
-                    window.innerWidth - 96
-                  );
-                  sim.targetY = p.y;
+                // 65% chance: sit against left or right side wall like reference photo!
+                if (Math.random() < 0.65) {
+                  sim.targetX =
+                    Math.random() < 0.5 ? 18 : window.innerWidth - 98;
+                  sim.targetY = null;
                   sim.targetMode = "sitWord";
                 } else {
-                  sim.animState = "sit";
-                  sim.stateTimer = 2.4;
+                  const platforms = getClimbablePlatforms();
+                  if (platforms.length > 0) {
+                    const p =
+                      platforms[Math.floor(Math.random() * platforms.length)];
+                    sim.targetX = clamp(
+                      p.left + Math.random() * Math.max(20, p.right - p.left),
+                      16,
+                      window.innerWidth - 96
+                    );
+                    sim.targetY = p.y;
+                    sim.targetMode = "sitWord";
+                  } else {
+                    sim.animState = "sit";
+                    sim.stateTimer = 2.6;
+                  }
                 }
-                sim.aiNextSwitch = 3.0;
+                sim.aiNextSwitch = 3.4;
               } else if (choice === "look") {
                 sim.animState = "look";
                 sim.stateTimer = 1.8;
@@ -1736,6 +1790,7 @@ export function StickmanController({
     <>
       <StickmanCharacter
         ref={rigRef}
+        darkPaper={darkPaper}
         onPointerDown={handleStickmanPointerDown}
       />
 
