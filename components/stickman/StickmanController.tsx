@@ -65,27 +65,51 @@ function pickWeightedAutonomous():
   | "look"
   | "climb"
   | "stretch"
+  | "dance"
+  | "pushup"
+  | "jumpingJack"
+  | "moonwalk"
+  | "spin"
+  | "yawn"
+  | "salute"
+  | "peek"
   | "jump"
   | "wave"
   | "run" {
   for (let attempt = 0; attempt < 3; attempt++) {
     const r = Math.random();
     const pick =
-      r < 0.25
+      r < 0.18
         ? "idle"
-        : r < 0.47
+        : r < 0.34
         ? "walk"
-        : r < 0.61
+        : r < 0.45
         ? "sit"
-        : r < 0.71
+        : r < 0.53
         ? "look"
-        : r < 0.81
+        : r < 0.61
         ? "climb"
-        : r < 0.88
+        : r < 0.67
         ? "stretch"
-        : r < 0.93
+        : r < 0.72
+        ? "dance"
+        : r < 0.76
+        ? "pushup"
+        : r < 0.80
+        ? "jumpingJack"
+        : r < 0.84
+        ? "moonwalk"
+        : r < 0.88
+        ? "spin"
+        : r < 0.91
+        ? "yawn"
+        : r < 0.94
+        ? "salute"
+        : r < 0.96
+        ? "peek"
+        : r < 0.98
         ? "wave"
-        : r < 0.97
+        : r < 0.99
         ? "jump"
         : "run";
     if (pick !== lastAutonomousChoice || attempt === 2) {
@@ -810,6 +834,210 @@ function computeTargetPose(
         swingArc: false,
       };
     }
+    case "dance": {
+      const groove = Math.sin(t * 9.5);
+      const bounce = Math.abs(Math.cos(t * 9.5));
+      return {
+        lean: groove * 12,
+        scaleX: 1 + bounce * 0.04,
+        scaleY: 0.95 + bounce * 0.06,
+        headTilt: -groove * 10,
+        lUpperArm: -95 + groove * 45,
+        lLowerArm: -45,
+        rUpperArm: -95 - groove * 45,
+        rLowerArm: -45,
+        lUpperLeg: -18 + groove * 18,
+        lLowerLeg: 22,
+        rUpperLeg: 18 + groove * 18,
+        rLowerLeg: 22,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
+    }
+    case "pushup": {
+      const pump = (Math.sin(t * 6.5) + 1) * 0.5;
+      return {
+        lean: 68 + pump * 12,
+        scaleX: 1.02,
+        scaleY: 0.94,
+        headTilt: -18,
+        lUpperArm: -96 + pump * 28,
+        lLowerArm: 14 - pump * 28,
+        rUpperArm: -96 + pump * 28,
+        rLowerArm: 14 - pump * 28,
+        lUpperLeg: 12,
+        lLowerLeg: 6,
+        rUpperLeg: 14,
+        rLowerLeg: 6,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
+    }
+    case "jumpingJack": {
+      const open = (Math.sin(t * 11) + 1) * 0.5;
+      return {
+        lean: 0,
+        scaleX: 1 - open * 0.04,
+        scaleY: 0.96 + open * 0.08,
+        headTilt: -open * 4,
+        lUpperArm: 16 - open * 165,
+        lLowerArm: -8,
+        rUpperArm: -16 + open * 165,
+        rLowerArm: -8,
+        lUpperLeg: -6 - open * 28,
+        lLowerLeg: 6,
+        rUpperLeg: 6 + open * 28,
+        rLowerLeg: 6,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
+    }
+    case "moonwalk": {
+      const c = Math.sin(t * 7);
+      return {
+        lean: -6,
+        scaleX: 1,
+        scaleY: 0.98,
+        headTilt: 6,
+        lUpperArm: 22 - c * 24,
+        lLowerArm: -28,
+        rUpperArm: -22 + c * 24,
+        rLowerArm: -28,
+        lUpperLeg: -c * 28,
+        lLowerLeg: Math.max(0, c) * 34,
+        rUpperLeg: c * 28,
+        rLowerLeg: Math.max(0, -c) * 34,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
+    }
+    case "spin": {
+      const s = Math.cos(t * 12);
+      return {
+        lean: 0,
+        scaleX: Math.max(0.25, Math.abs(s)),
+        scaleY: 1.03,
+        headTilt: 0,
+        lUpperArm: -88,
+        lLowerArm: -14,
+        rUpperArm: -88,
+        rLowerArm: -14,
+        lUpperLeg: -10,
+        lLowerLeg: 14,
+        rUpperLeg: 12,
+        rLowerLeg: 8,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
+    }
+    case "yawn": {
+      const stretch = Math.sin(t * 2.5);
+      return {
+        lean: -6,
+        scaleX: 0.98,
+        scaleY: 1.03,
+        headTilt: -14,
+        lUpperArm: -120 - stretch * 12,
+        lLowerArm: -48,
+        rUpperArm: -85,
+        rLowerArm: -70,
+        lUpperLeg: -4,
+        lLowerLeg: 4,
+        rUpperLeg: 4,
+        rLowerLeg: 4,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
+    }
+    case "salute":
+      return {
+        lean: -2,
+        scaleX: 0.98,
+        scaleY: 1.02,
+        headTilt: -2,
+        lUpperArm: 10,
+        lLowerArm: -6,
+        rUpperArm: -128,
+        rLowerArm: -98,
+        lUpperLeg: -4,
+        lLowerLeg: 2,
+        rUpperLeg: 4,
+        rLowerLeg: 2,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
+    case "panic": {
+      const flail = Math.sin(t * 22) * 28;
+      return {
+        lean: -12,
+        scaleX: 0.94,
+        scaleY: 1.06,
+        headTilt: -8,
+        lUpperArm: -140 + flail,
+        lLowerArm: -20,
+        rUpperArm: -140 - flail,
+        rLowerArm: -20,
+        lUpperLeg: -18 + flail * 0.4,
+        lLowerLeg: 28,
+        rUpperLeg: 18 - flail * 0.4,
+        rLowerLeg: 28,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
+    }
+    case "peek":
+      return {
+        lean: 24,
+        scaleX: 1.04,
+        scaleY: 0.86,
+        headTilt: -18,
+        lUpperArm: 22,
+        lLowerArm: -34,
+        rUpperArm: -22,
+        rLowerArm: -34,
+        lUpperLeg: -48,
+        lLowerLeg: 76,
+        rUpperLeg: -42,
+        rLowerLeg: 70,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
     case "tired": {
       const pant = Math.sin(t * 5) * 3;
       return {
@@ -1143,6 +1371,20 @@ export function StickmanController({
         sim.cursorSpeed > 18
       ) {
         onSlashAtRef.current?.(e.clientX, e.clientY, 85, dx >= 0 ? 1 : -1);
+      } else if (
+        !hasSwordRef.current &&
+        !sim.isDragging &&
+        !sim.isHanging &&
+        sim.isGrounded &&
+        sim.outcome === "none" &&
+        sim.cursorSpeed > 52 &&
+        sim.animState !== "panic" &&
+        Math.hypot(e.clientX - (sim.x + 40), e.clientY - (sim.y + 44)) < 110
+      ) {
+        sim.targetX = null;
+        sim.animState = "panic";
+        sim.stateTimer = 0.85;
+        setBadge("woah!", 0.9);
       }
 
       if (sim.isDragging) {
@@ -1290,6 +1532,56 @@ export function StickmanController({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && hasSwordRef.current) {
         onExitCombat?.();
+        return;
+      }
+      if (
+        hasSwordRef.current ||
+        sim.isDragging ||
+        sim.isHanging ||
+        sim.outcome !== "none"
+      ) {
+        return;
+      }
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      sim.lastActiveTime = performance.now() / 1000;
+      const key = e.key.toLowerCase();
+      if (key === "d") {
+        sim.targetX = null;
+        sim.animState = "dance";
+        sim.stateTimer = 3.2;
+        setBadge("vibing!", 1.2);
+      } else if (key === "p") {
+        sim.targetX = null;
+        sim.animState = "pushup";
+        sim.stateTimer = 3.0;
+        setBadge("1... 2... 3!", 1.3);
+      } else if (key === "j") {
+        sim.targetX = null;
+        sim.animState = "jumpingJack";
+        sim.stateTimer = 2.8;
+        setBadge("cardio!", 1.1);
+      } else if (key === "m") {
+        sim.targetX = null;
+        sim.animState = "moonwalk";
+        sim.stateTimer = 2.6;
+        setBadge("hee-hee!", 1.2);
+      } else if (key === "w") {
+        sim.targetX = null;
+        sim.animState = "salute";
+        sim.stateTimer = 1.8;
+        setBadge("o7", 1.1);
+      } else if (e.key === " " && sim.isGrounded) {
+        sim.vy = -370;
+        sim.isGrounded = false;
+        sim.animState = "jump";
+      } else if (e.key === "ArrowLeft" && sim.isGrounded) {
+        sim.targetX = clamp(sim.x - 110, 16, window.innerWidth - 96);
+        sim.targetMode = "roam";
+      } else if (e.key === "ArrowRight" && sim.isGrounded) {
+        sim.targetX = clamp(sim.x + 110, 16, window.innerWidth - 96);
+        sim.targetMode = "roam";
       }
     };
 
@@ -1628,6 +1920,13 @@ export function StickmanController({
             }
           }
         } else if (sim.stateTimer > 0) {
+          if (sim.animState === "moonwalk") {
+            sim.x = clamp(
+              sim.x - sim.facing * 52 * dt,
+              16,
+              window.innerWidth - 96
+            );
+          }
           sim.stateTimer -= dt;
           if (sim.stateTimer <= 0) {
             if (sim.animState === "write") {
@@ -1757,6 +2056,43 @@ export function StickmanController({
                 sim.animState = "stretch";
                 sim.stateTimer = 2.0;
                 setBadge("*stretch*", 1.2);
+                sim.aiNextSwitch = 2.8;
+              } else if (choice === "dance") {
+                sim.animState = "dance";
+                sim.stateTimer = 2.8;
+                setBadge("vibing!", 1.2);
+                sim.aiNextSwitch = 3.4;
+              } else if (choice === "pushup") {
+                sim.animState = "pushup";
+                sim.stateTimer = 2.8;
+                setBadge("1.. 2.. 3!", 1.2);
+                sim.aiNextSwitch = 3.4;
+              } else if (choice === "jumpingJack") {
+                sim.animState = "jumpingJack";
+                sim.stateTimer = 2.4;
+                sim.aiNextSwitch = 3.0;
+              } else if (choice === "moonwalk") {
+                sim.animState = "moonwalk";
+                sim.stateTimer = 2.4;
+                setBadge("moonwalk!", 1.2);
+                sim.aiNextSwitch = 3.0;
+              } else if (choice === "spin") {
+                sim.animState = "spin";
+                sim.stateTimer = 1.6;
+                sim.aiNextSwitch = 2.4;
+              } else if (choice === "yawn") {
+                sim.animState = "yawn";
+                sim.stateTimer = 2.0;
+                setBadge("*yawn*", 1.2);
+                sim.aiNextSwitch = 2.8;
+              } else if (choice === "salute") {
+                sim.animState = "salute";
+                sim.stateTimer = 1.6;
+                setBadge("o7", 1.1);
+                sim.aiNextSwitch = 2.4;
+              } else if (choice === "peek") {
+                sim.animState = "peek";
+                sim.stateTimer = 2.0;
                 sim.aiNextSwitch = 2.8;
               } else if (choice === "look") {
                 sim.animState = "look";

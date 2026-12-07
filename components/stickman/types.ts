@@ -24,16 +24,25 @@ export type StickmanAnimState =
   | "chalkboard"
   | "wave"
   | "stretch"
+  | "dance"
+  | "pushup"
+  | "jumpingJack"
+  | "moonwalk"
+  | "spin"
+  | "yawn"
+  | "salute"
+  | "panic"
+  | "peek"
   | "tired"
   | "sleep";
 
 export type BehaviourPriority =
-  | 6 // Victory / Defeat
-  | 5 // Sword Combat
-  | 4 // Dragging / Hanging / Throwing
-  | 3 // Stack Blackboard / Blue Pen Annotation / Nav Click
-  | 2 // Scroll-triggered ruled-line jumping
-  | 1; // Autonomous behaviour
+  | 6
+  | 5
+  | 4
+  | 3
+  | 2
+  | 1;
 
 export type CombatOutcome = "none" | "stickman-won" | "user-won";
 
@@ -41,8 +50,8 @@ export interface StickmanJointPose {
   x: number;
   y: number;
   facing: 1 | -1;
-  bodyRotation: number; // full-body rotation (throw spin, defeat fall)
-  lean: number; // torso tilt in degrees
+  bodyRotation: number;
+  lean: number;
   scaleX: number;
   scaleY: number;
   headTilt: number;
@@ -62,7 +71,7 @@ export interface StickmanJointPose {
   showPen: boolean;
   penAngle: number;
   showChalkboard: boolean;
-  boardLift: number; // 0..1 smooth lift progress
+  boardLift: number;
   swingArc: boolean;
 }
 
