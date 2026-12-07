@@ -1349,11 +1349,11 @@ export function StickmanController({
             setBadge("bonk!", 0.7);
           }
 
-          // Pass right through cards, only rotating them as he flies through!
+          // Pass right through cards, only rotating/breaking letters strictly within stickman's collision radius!
           onSlashAtRef.current?.(
             sim.x + 40,
             sim.y + 44,
-            72,
+            48,
             sim.vx >= 0 ? 1 : -1
           );
         } else {

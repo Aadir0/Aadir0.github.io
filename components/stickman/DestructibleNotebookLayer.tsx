@@ -351,12 +351,11 @@ export const DestructibleNotebookLayer = forwardRef<
       if (now - lastSlashCheckRef.current < 55) return false;
       lastSlashCheckRef.current = now;
 
-      // Cap active displaced fragments for locked 60fps on mobile & desktop
       let displacedCount = 0;
       for (let i = 0; i < fragmentsRef.current.length; i++) {
         if (fragmentsRef.current[i].displaced) displacedCount++;
       }
-      if (displacedCount >= 140) return false;
+      if (displacedCount >= 420) return false;
 
       captureNearPoint(x, y, radius);
 
@@ -374,6 +373,9 @@ export const DestructibleNotebookLayer = forwardRef<
 
       if (newlyBrokenOwners.size > 0 && containerRef.current) {
         const docFrag = document.createDocumentFragment();
+        const maxPerHit = 3 + Math.floor(Math.random() * 6);
+        let hitThisCall = 0;
+
         for (const b of fragmentsRef.current) {
           if (!newlyBrokenOwners.has(b.ownerEl)) continue;
           if (!hiddenElsRef.current.has(b.ownerEl)) {
@@ -432,16 +434,15 @@ export const DestructibleNotebookLayer = forwardRef<
             }
           }
 
+          if (b.displaced || b.restoring) continue;
+          if (hitThisCall >= maxPerHit) continue;
+
           const cx = b.origX + b.width * 0.5;
           const cy = b.origY + b.height * 0.5;
-          if (
-            Math.hypot(cx - x, cy - y) <=
-            radius * 1.45 + (b.kind === "card" ? 36 : 0)
-          ) {
-            // Randomly destroy a subset of letters/cells/cards rather than all at once
+          if (Math.hypot(cx - x, cy - y) <= radius + (b.kind === "card" ? 28 : 0)) {
             const chance =
               b.kind === "card" ? 0.55 : b.kind === "cell" ? 0.5 : 0.45;
-            if (Math.random() < chance || !hitAny) {
+            if (Math.random() < chance || hitThisCall === 0) {
               b.displaced = true;
               if (b.kind === "card") {
                 const sign = Math.random() < 0.5 ? -1 : 1;
@@ -453,6 +454,7 @@ export const DestructibleNotebookLayer = forwardRef<
                 b.angVel = (Math.random() - 0.5) * 320;
               }
               hitAny = true;
+              hitThisCall++;
             }
           }
         }
