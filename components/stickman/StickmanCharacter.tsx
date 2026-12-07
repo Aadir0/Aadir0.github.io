@@ -6,7 +6,8 @@ import type { StickmanJointPose } from "./types";
 export interface StickmanRigHandle {
   applyPose: (pose: StickmanJointPose) => void;
   setBadge: (text: string | null) => void;
-  setChalkboardText: (text: string | null) => void;
+  setSpeechBubble: (text: string | null) => void;
+  setChalkboardContent: (title: string | null, description?: string | null) => void;
 }
 
 export interface StickmanCharacterProps {
@@ -36,9 +37,14 @@ export const StickmanCharacter = forwardRef<
 
   const swordRef = useRef<SVGGElement>(null);
   const swingArcRef = useRef<SVGPathElement>(null);
-  const chalkboardRef = useRef<SVGGElement>(null);
-  const chalkboardTextRef = useRef<SVGTextElement>(null);
+  const penRef = useRef<SVGGElement>(null);
+
+  const boardContainerRef = useRef<HTMLDivElement>(null);
+  const boardTitleRef = useRef<HTMLDivElement>(null);
+  const boardDescRef = useRef<HTMLDivElement>(null);
+
   const badgeRef = useRef<HTMLDivElement>(null);
+  const speechRef = useRef<HTMLDivElement>(null);
 
   useImperativeHandle(ref, () => ({
     applyPose(p: StickmanJointPose) {
@@ -48,7 +54,7 @@ export const StickmanCharacter = forwardRef<
       if (bodyScaleRef.current) {
         bodyScaleRef.current.setAttribute(
           "transform",
-          `translate(40, 88) scale(${p.facing * p.scaleX}, ${p.scaleY}) translate(-40, -88)`
+          `translate(40, 88) rotate(${p.bodyRotation.toFixed(1)}) scale(${p.facing * p.scaleX}, ${p.scaleY}) translate(-40, -88)`
         );
       }
       if (torsoRef.current) {
@@ -129,8 +135,26 @@ export const StickmanCharacter = forwardRef<
       if (swingArcRef.current) {
         swingArcRef.current.style.display = p.swingArc ? "block" : "none";
       }
-      if (chalkboardRef.current) {
-        chalkboardRef.current.style.display = p.showChalkboard ? "block" : "none";
+      if (penRef.current) {
+        penRef.current.style.display = p.showPen ? "block" : "none";
+        penRef.current.setAttribute(
+          "transform",
+          `rotate(${p.penAngle.toFixed(1)} 40 63)`
+        );
+      }
+      if (boardContainerRef.current) {
+        if (p.showChalkboard && p.boardLift > 0.02) {
+          boardContainerRef.current.style.display = "block";
+          boardContainerRef.current.style.opacity = String(
+            Math.min(1, p.boardLift * 1.3)
+          );
+          const liftY = (1 - p.boardLift) * 18;
+          const placeRight = p.x < window.innerWidth * 0.55;
+          boardContainerRef.current.style.left = placeRight ? "64px" : "-236px";
+          boardContainerRef.current.style.transform = `translateY(${liftY.toFixed(1)}px) scale(${(0.86 + p.boardLift * 0.14).toFixed(3)})`;
+        } else {
+          boardContainerRef.current.style.display = "none";
+        }
       }
     },
     setBadge(text: string | null) {
@@ -142,9 +166,25 @@ export const StickmanCharacter = forwardRef<
         badgeRef.current.style.opacity = "0";
       }
     },
-    setChalkboardText(text: string | null) {
-      if (!chalkboardTextRef.current) return;
-      chalkboardTextRef.current.textContent = text ? text.slice(0, 12) : "";
+    setSpeechBubble(text: string | null) {
+      if (!speechRef.current) return;
+      if (text) {
+        speechRef.current.textContent = text;
+        speechRef.current.style.display = "block";
+      } else {
+        speechRef.current.style.display = "none";
+      }
+    },
+    setChalkboardContent(
+      title: string | null,
+      description?: string | null
+    ) {
+      if (boardTitleRef.current) {
+        boardTitleRef.current.textContent = title ?? "";
+      }
+      if (boardDescRef.current) {
+        boardDescRef.current.textContent = description ?? "";
+      }
     },
   }));
 
@@ -154,15 +194,38 @@ export const StickmanCharacter = forwardRef<
       onPointerDown={onPointerDown}
       role="button"
       tabIndex={-1}
-      aria-label="Interactive stickman character (drag to pick up)"
+      aria-label="Interactive stickman character (drag or throw)"
       className="fixed top-0 left-0 z-40 h-[92px] w-[80px] select-none touch-none cursor-grab active:cursor-grabbing"
       style={{ willChange: "transform" }}
     >
-      {/* Micro speech/reaction callout */}
+      {/* Micro callout badge */}
       <div
         ref={badgeRef}
         className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#25221F]/35 bg-[#F3EFE6]/95 px-2 py-0.5 font-hand-body text-xs text-[#25221F] opacity-0 transition-opacity duration-150"
       />
+
+      {/* Dramatic Victory / Defeat Speech Bubble */}
+      <div
+        ref={speechRef}
+        style={{ display: "none" }}
+        className="pointer-events-none absolute -top-20 left-1/2 w-56 -translate-x-1/2 rounded-md border-2 border-[#25221F] bg-[#FAF6EE] px-3 py-2 text-center font-hand-body text-sm leading-snug text-[#25221F] shadow-sm"
+      />
+
+      {/* Raised Blackboard for Stack Explanations */}
+      <div
+        ref={boardContainerRef}
+        style={{ display: "none" }}
+        className="pointer-events-none absolute -top-24 z-50 w-[228px] rounded-sm border-2 border-[#5D4B3B] bg-[#222622] px-3 py-2.5 text-[#F3EFE6] shadow-md"
+      >
+        <div
+          ref={boardTitleRef}
+          className="border-b border-[#F3EFE6]/25 pb-1 font-hand-heading text-xl font-bold text-[#F3EFE6]"
+        />
+        <div
+          ref={boardDescRef}
+          className="mt-1 font-hand-body text-xs leading-relaxed text-[#E2DDD3]"
+        />
+      </div>
 
       <svg
         viewBox="0 0 80 96"
@@ -171,8 +234,13 @@ export const StickmanCharacter = forwardRef<
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          {/* Subtle hand-drawn pencil wobble */}
-          <filter id="stickman-pencil" x="-20%" y="-20%" width="140%" height="140%">
+          <filter
+            id="stickman-pencil"
+            x="-20%"
+            y="-20%"
+            width="140%"
+            height="140%"
+          >
             <feTurbulence
               type="fractalNoise"
               baseFrequency="0.06"
@@ -182,21 +250,21 @@ export const StickmanCharacter = forwardRef<
             <feDisplacementMap
               in="SourceGraphic"
               in2="noise"
-              scale="1.15"
+              scale="1.1"
               xChannelSelector="R"
               yChannelSelector="G"
             />
           </filter>
         </defs>
 
-        {/* Ground shadow */}
+        {/* Ground contact shadow */}
         <ellipse
           cx="40"
-          cy="90"
-          rx="12"
-          ry="2.5"
+          cy="89"
+          rx="11"
+          ry="2"
           fill="#25221F"
-          fillOpacity="0.12"
+          fillOpacity="0.14"
         />
 
         <g
@@ -232,31 +300,6 @@ export const StickmanCharacter = forwardRef<
               <path d="M40 37 Q39 44 40 51" />
               <g ref={lLowerArmRef}>
                 <path d="M40 51 Q40.5 57 40 63" />
-                {/* Optional Mini Chalkboard when inspecting Stack */}
-                <g ref={chalkboardRef} style={{ display: "none" }}>
-                  <rect
-                    x="22"
-                    y="49"
-                    width="36"
-                    height="20"
-                    rx="2"
-                    fill="#25221F"
-                    stroke="#777168"
-                    strokeWidth="1.5"
-                  />
-                  <text
-                    ref={chalkboardTextRef}
-                    x="40"
-                    y="62"
-                    textAnchor="middle"
-                    fill="#F3EFE6"
-                    stroke="none"
-                    fontSize="8.5"
-                    fontFamily="var(--font-hand-body), sans-serif"
-                  >
-                    C#
-                  </text>
-                </g>
               </g>
             </g>
 
@@ -269,10 +312,21 @@ export const StickmanCharacter = forwardRef<
                 d="M40 12 C46.8 11.8, 50.5 16.8, 50.2 22.8 C49.9 28.8, 45.2 32.5, 39.8 32.3 C34.1 32.1, 30.2 27.9, 30.4 22.1 C30.6 16.4, 34.8 12.2, 40 12 Z"
                 fill="#F3EFE6"
               />
-              {/* Eyes */}
               <g ref={eyesOpenRef}>
-                <circle cx="38.2" cy="21.5" r="1.15" fill="#25221F" stroke="none" />
-                <circle cx="44.2" cy="21.5" r="1.15" fill="#25221F" stroke="none" />
+                <circle
+                  cx="38.2"
+                  cy="21.5"
+                  r="1.15"
+                  fill="#25221F"
+                  stroke="none"
+                />
+                <circle
+                  cx="44.2"
+                  cy="21.5"
+                  r="1.15"
+                  fill="#25221F"
+                  stroke="none"
+                />
               </g>
               <g ref={eyesBlinkRef} style={{ display: "none" }}>
                 <path d="M36.8 21.5 L39.8 21.5" strokeWidth="1.5" />
@@ -280,21 +334,28 @@ export const StickmanCharacter = forwardRef<
               </g>
             </g>
 
-            {/* Front Arm (Right) + Sword */}
+            {/* Front Arm (Right) + Sword / Blue Pen */}
             <g ref={rUpperArmRef}>
               <path d="M40 37 Q41 44 40 51" />
               <g ref={rLowerArmRef}>
                 <path d="M40 51 Q39.5 57 40 63" />
+
                 {/* Stickman's tiny drawn sword */}
                 <g ref={swordRef} style={{ display: "none" }}>
-                  <line x1="36" y1="63" x2="44" y2="63" stroke="#777168" strokeWidth="2" />
+                  <line
+                    x1="36"
+                    y1="63"
+                    x2="44"
+                    y2="63"
+                    stroke="#777168"
+                    strokeWidth="2"
+                  />
                   <path
                     d="M40 63 L40 36 L42.5 39 L40 33 L37.5 39 L40 36"
                     fill="#F3EFE6"
                     stroke="#25221F"
                     strokeWidth="1.8"
                   />
-                  {/* Action swing arc */}
                   <path
                     ref={swingArcRef}
                     d="M44 35 Q58 46 48 62"
@@ -302,6 +363,37 @@ export const StickmanCharacter = forwardRef<
                     strokeWidth="1.8"
                     strokeDasharray="3 3"
                     style={{ display: "none" }}
+                  />
+                </g>
+
+                {/* Stickman's dark-blue pen (#2866B2) */}
+                <g ref={penRef} style={{ display: "none" }}>
+                  {/* Pen body */}
+                  <rect
+                    x="38.5"
+                    y="47"
+                    width="3"
+                    height="15"
+                    rx="1"
+                    fill="#1B4882"
+                    stroke="#143662"
+                    strokeWidth="1.1"
+                  />
+                  {/* Pen clip */}
+                  <line
+                    x1="42"
+                    y1="50"
+                    x2="42"
+                    y2="56"
+                    stroke="#777168"
+                    strokeWidth="1"
+                  />
+                  {/* Blue ink nib */}
+                  <polygon
+                    points="38.7,47 41.3,47 40,43.5"
+                    fill="#2866B2"
+                    stroke="#2866B2"
+                    strokeWidth="0.6"
                   />
                 </g>
               </g>

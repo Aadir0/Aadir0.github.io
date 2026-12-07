@@ -1,8 +1,54 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
+import type { AnnotationPayload } from "./types";
 
-export function NotebookAbout() {
+interface NotebookAboutProps {
+  onAnnotate?: (payload: AnnotationPayload) => void;
+  onClearAnnotate?: () => void;
+}
+
+const AWARD_ANNOTATIONS: Record<string, string> = {
+  "time-traveler-award":
+    "Built deterministic timeline loop & ghost replay under hackathon time pressure.",
+  "nightmare-award":
+    "Crafted eerie fairytale lighting & precision hazard pacing for Geek-N-Jam.",
+};
+
+export function NotebookAbout({
+  onAnnotate,
+  onClearAnnotate,
+}: NotebookAboutProps) {
+  const hoverTimerRef = useRef<number | null>(null);
+
+  const scheduleAnnotation = (
+    id: string,
+    e: React.MouseEvent<HTMLLIElement>
+  ) => {
+    if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current);
+    const rect = e.currentTarget.getBoundingClientRect();
+    hoverTimerRef.current = window.setTimeout(() => {
+      onAnnotate?.({
+        id,
+        text: AWARD_ANNOTATIONS[id],
+        rect: {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+        },
+      });
+    }, 380);
+  };
+
+  const cancelAnnotation = () => {
+    if (hoverTimerRef.current) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    onClearAnnotate?.();
+  };
+
   return (
     <section
       id="notebook-about"
@@ -13,7 +59,11 @@ export function NotebookAbout() {
           # 01 — about me
         </span>
 
-        <h1 className="font-hand-heading text-4xl leading-tight font-bold text-[#25221F] sm:text-6xl">
+        <h1
+          data-climbable="true"
+          data-destructible="true"
+          className="font-hand-heading text-4xl font-bold text-[#25221F] sm:text-6xl"
+        >
           Hey there! Myself{" "}
           <span className="relative inline-block">
             Aaditya!
@@ -47,10 +97,12 @@ export function NotebookAbout() {
         </p>
       </div>
 
-      {/* Notebook margin notes: Education & Recognition */}
       <div className="grid grid-cols-1 gap-8 border-t border-dashed border-[#D8D2C7] pt-7 sm:grid-cols-2">
         <div className="space-y-2.5">
-          <h2 className="font-hand-heading text-2xl font-bold text-[#25221F]">
+          <h2
+            data-climbable="true"
+            className="font-hand-heading text-2xl font-bold text-[#25221F]"
+          >
             Education &amp; Community
           </h2>
           <ul className="space-y-1.5 font-hand-body text-lg text-[#25221F]">
@@ -70,15 +122,26 @@ export function NotebookAbout() {
         </div>
 
         <div className="space-y-2.5">
-          <h2 className="font-hand-heading text-2xl font-bold text-[#25221F]">
+          <h2
+            data-climbable="true"
+            className="font-hand-heading text-2xl font-bold text-[#25221F]"
+          >
             Achievements &amp; Awards
           </h2>
           <ul className="space-y-1.5 font-hand-body text-lg text-[#25221F]">
-            <li className="flex items-start gap-2">
+            <li
+              onMouseEnter={(e) => scheduleAnnotation("time-traveler-award", e)}
+              onMouseLeave={cancelAnnotation}
+              className="flex cursor-default items-start gap-2 rounded-sm px-1 transition-colors hover:bg-[#2866B2]/8"
+            >
               <span className="text-[#D97736]">★</span>
               <span>1st Place, Just a Hackathon — Time Traveler</span>
             </li>
-            <li className="flex items-start gap-2">
+            <li
+              onMouseEnter={(e) => scheduleAnnotation("nightmare-award", e)}
+              onMouseLeave={cancelAnnotation}
+              className="flex cursor-default items-start gap-2 rounded-sm px-1 transition-colors hover:bg-[#2866B2]/8"
+            >
               <span className="text-[#D97736]">★</span>
               <span>Best Art Direction, Geek-N-Jam — Nightmare</span>
             </li>

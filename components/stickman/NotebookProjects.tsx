@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, Gamepad2 } from "lucide-react";
 import type { ModernProjectEntry } from "@/data/modernProjects";
 import {
@@ -8,27 +8,40 @@ import {
   type ProjectSketchKind,
 } from "@/data/projectDetails";
 import { GitHubIcon } from "@/components/ui/BrandIcons";
+import type { AnnotationPayload } from "./types";
 
 function ProjectNotebookSketch({
   kind,
   title,
+  reverse,
 }: {
   kind: ProjectSketchKind;
   title: string;
+  reverse: boolean;
 }) {
   return (
-    <div className="relative flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#25221F]/30 bg-[#FAF6EE] p-3 sm:h-40 sm:w-52">
+    <div
+      className={`notebook-thumb-float group/thumb relative flex h-40 w-full shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#25221F]/30 bg-[#FAF6EE] p-3 transition-all duration-300 hover:border-[#2866B2]/70 sm:h-44 sm:w-56 ${
+        reverse ? "hover:-rotate-1" : "hover:rotate-1"
+      }`}
+    >
       {/* Corner tape */}
       <span className="pointer-events-none absolute -top-1.5 left-4 h-3 w-8 -rotate-3 bg-[#E5DEC9]/90" />
       <span className="pointer-events-none absolute -top-1.5 right-4 h-3 w-8 rotate-3 bg-[#E5DEC9]/90" />
 
+      {/* Subtle light sheen on hover */}
+      <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover/thumb:translate-x-full" />
+
+      {/* Tiny floating ink sparkles */}
+      <span className="pointer-events-none absolute top-3 right-3 h-1.5 w-1.5 rounded-full bg-[#2866B2]/45 opacity-0 transition-all duration-300 group-hover/thumb:-translate-y-1 group-hover/thumb:opacity-100" />
+      <span className="pointer-events-none absolute bottom-3 left-3 h-1 w-1 rounded-full bg-[#D97736]/55 opacity-0 transition-all duration-500 group-hover/thumb:translate-y-1 group-hover/thumb:opacity-100" />
+
       <svg
         viewBox="0 0 180 110"
-        className="h-full w-full"
+        className="h-full w-full transition-transform duration-300 group-hover/thumb:scale-105"
         fill="none"
         aria-label={`${title} notebook sketch`}
       >
-        {/* Subtle graph-paper dots */}
         <pattern
           id={`dots-${kind}`}
           width="14"
@@ -70,7 +83,6 @@ function ProjectNotebookSketch({
             <circle cx="70" cy="82" r="4" />
             <circle cx="102" cy="82" r="4" />
             <circle cx="138" cy="82" r="4" />
-            {/* Jumping blade stickman */}
             <circle cx="88" cy="24" r="5" fill="#F3EFE6" />
             <path d="M88 29 V41 M80 35 L98 31 M88 41 L82 49 M88 41 L95 48" />
             <path d="M98 31 L114 20" stroke="#D97736" strokeWidth="2.2" />
@@ -110,6 +122,21 @@ function ProjectNotebookSketch({
           </g>
         )}
       </svg>
+
+      {/* Handwritten blue-ink underline reveal on hover */}
+      <svg
+        viewBox="0 0 120 10"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute bottom-1.5 left-4 h-2 w-[calc(100%-32px)] opacity-0 transition-opacity duration-300 group-hover/thumb:opacity-85"
+        fill="none"
+      >
+        <path
+          d="M2 6 Q40 2, 78 6 T118 4"
+          stroke="#2866B2"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </svg>
     </div>
   );
 }
@@ -122,6 +149,8 @@ interface NotebookProjectsProps {
   onSelectProject: (id: string) => void;
   onInspectProject?: (title: string, targetX: number) => void;
   onOpenDetails?: () => void;
+  onAnnotate?: (payload: AnnotationPayload) => void;
+  onClearAnnotate?: () => void;
 }
 
 export function NotebookProjects({
@@ -132,8 +161,12 @@ export function NotebookProjects({
   onSelectProject,
   onInspectProject,
   onOpenDetails,
+  onAnnotate,
+  onClearAnnotate,
 }: NotebookProjectsProps) {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const hoverTimerRef = useRef<number | null>(null);
+  const lastAnnotatedAtRef = useRef<number>(0);
   const allEntries = [...games, ...projects];
 
   const toggleDetails = (id: string) => {
@@ -145,6 +178,41 @@ export function NotebookProjects({
     });
   };
 
+  const handleArticleEnter = (
+    project: ModernProjectEntry,
+    noteText: string,
+    e: React.MouseEvent<HTMLElement>
+  ) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    onInspectProject?.(project.title, rect.left + 90);
+
+    if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current);
+    const now = Date.now();
+    if (now - lastAnnotatedAtRef.current < 1200) return;
+
+    hoverTimerRef.current = window.setTimeout(() => {
+      lastAnnotatedAtRef.current = Date.now();
+      onAnnotate?.({
+        id: project.id,
+        text: noteText,
+        rect: {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+        },
+      });
+    }, 450);
+  };
+
+  const handleArticleLeave = () => {
+    if (hoverTimerRef.current) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    onClearAnnotate?.();
+  };
+
   return (
     <section
       id="notebook-projects"
@@ -154,7 +222,11 @@ export function NotebookProjects({
         <span className="font-hand-body text-sm tracking-wide text-[#777168]">
           # 03 — games &amp; engineering
         </span>
-        <h2 className="font-hand-heading text-4xl font-bold text-[#25221F] sm:text-5xl">
+        <h2
+          data-climbable="true"
+          data-destructible="true"
+          className="font-hand-heading text-4xl font-bold text-[#25221F] sm:text-5xl"
+        >
           Featured Projects
         </h2>
         <p className="font-hand-body text-lg text-[#777168]">
@@ -168,33 +240,44 @@ export function NotebookProjects({
           Sketching repositories from GitHub...
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-12">
           {allEntries.map((project, index) => {
             const details = getProjectFullDetails(project);
             const isExpanded = Boolean(expandedIds[project.id]);
             const isSelected = selectedProjectId === project.id;
+            const isRightAligned = index % 2 === 1;
+            const shortNote = details.mechanics[0] ?? details.decisions;
 
             return (
               <article
                 key={project.id}
-                onMouseEnter={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  onInspectProject?.(project.title, rect.left + 90);
-                }}
-                className={`rounded-sm border bg-[#FAF6EE]/85 p-5 transition-colors duration-200 sm:p-6 ${
-                  isSelected
-                    ? "border-[#25221F]/65"
-                    : "border-[#D8D2C7] hover:border-[#25221F]/45"
+                onMouseEnter={(e) => handleArticleEnter(project, shortNote, e)}
+                onMouseLeave={handleArticleLeave}
+                className={`border-b border-dashed pb-10 transition-colors duration-200 ${
+                  isSelected ? "border-[#25221F]/60" : "border-[#D8D2C7]"
                 }`}
               >
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+                <div
+                  className={`flex flex-col gap-6 md:items-start ${
+                    isRightAligned ? "md:flex-row-reverse" : "md:flex-row"
+                  }`}
+                >
                   <ProjectNotebookSketch
                     kind={details.sketch}
                     title={project.title}
+                    reverse={isRightAligned}
                   />
 
-                  <div className="min-w-0 flex-1 space-y-3">
-                    <div className="flex flex-wrap items-center gap-2.5">
+                  <div
+                    className={`min-w-0 flex-1 space-y-3 ${
+                      isRightAligned ? "md:text-right" : "md:text-left"
+                    }`}
+                  >
+                    <div
+                      className={`flex flex-wrap items-center gap-2.5 ${
+                        isRightAligned ? "md:justify-end" : "md:justify-start"
+                      }`}
+                    >
                       <span className="font-hand-body text-sm text-[#777168]">
                         {String(index + 1).padStart(2, "0")}.
                       </span>
@@ -208,7 +291,11 @@ export function NotebookProjects({
                       )}
                     </div>
 
-                    <h3 className="font-hand-heading text-3xl font-bold text-[#25221F]">
+                    <h3
+                      data-climbable="true"
+                      data-destructible="true"
+                      className="font-hand-heading text-3xl font-bold text-[#25221F]"
+                    >
                       {project.title}
                     </h3>
 
@@ -227,9 +314,12 @@ export function NotebookProjects({
                       )}
                     </p>
 
-                    {/* Technologies */}
                     {project.technologies && project.technologies.length > 0 && (
-                      <div className="flex flex-wrap gap-2 pt-0.5">
+                      <div
+                        className={`flex flex-wrap gap-2 pt-0.5 ${
+                          isRightAligned ? "md:justify-end" : "md:justify-start"
+                        }`}
+                      >
                         {project.technologies.map((tech) => (
                           <span
                             key={tech}
@@ -241,8 +331,11 @@ export function NotebookProjects({
                       </div>
                     )}
 
-                    {/* Action links + Expandable Full Details */}
-                    <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <div
+                      className={`flex flex-wrap items-center gap-3 pt-2 ${
+                        isRightAligned ? "md:justify-end" : "md:justify-start"
+                      }`}
+                    >
                       {project.githubUrl && (
                         <a
                           href={project.githubUrl}
@@ -288,7 +381,6 @@ export function NotebookProjects({
                   </div>
                 </div>
 
-                {/* Expandable Full Details */}
                 {isExpanded && (
                   <div className="mt-6 space-y-5 border-t border-dashed border-[#D8D2C7] pt-5 font-hand-body text-base text-[#25221F]">
                     <div>
@@ -322,7 +414,7 @@ export function NotebookProjects({
                         <ul className="mt-1 space-y-1 text-[#777168]">
                           {details.contributions.map((c) => (
                             <li key={c} className="flex items-start gap-2">
-                              <span className="text-[#3B6E8C]">•</span>
+                              <span className="text-[#2866B2]">•</span>
                               <span>{c}</span>
                             </li>
                           ))}

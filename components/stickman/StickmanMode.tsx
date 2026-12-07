@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   MODERN_GAMES,
   MODERN_PROJECTS,
@@ -18,7 +18,16 @@ import { NotebookContributions } from "./NotebookContributions";
 import { NotebookContact } from "./NotebookContact";
 import { StickmanController } from "./StickmanController";
 import { SwordEasterEgg } from "./SwordEasterEgg";
-import type { StickmanExternalEvent } from "./types";
+import {
+  DestructibleNotebookLayer,
+  type DestructibleNotebookHandle,
+} from "./DestructibleNotebookLayer";
+import { BluePenAnnotations } from "./BluePenAnnotations";
+import type {
+  AnnotationPayload,
+  CombatOutcome,
+  StickmanExternalEvent,
+} from "./types";
 
 interface StickmanModeProps {
   initialSection?: NotebookSectionId;
@@ -42,8 +51,15 @@ export function StickmanMode({
   const [reposLoading, setReposLoading] = useState(true);
   const [localProjectId, setLocalProjectId] = useState(MODERN_GAMES[0].id);
   const [hasSword, setHasSword] = useState(false);
+  const [bloodFxEnabled, setBloodFxEnabled] = useState(true);
+  const [combatOutcome, setCombatOutcome] = useState<CombatOutcome>("none");
+  const [restoreCountdown, setRestoreCountdown] = useState<number | null>(null);
+  const [shaking, setShaking] = useState(false);
+  const [annotation, setAnnotation] = useState<AnnotationPayload | null>(null);
   const [stickmanEvent, setStickmanEvent] =
     useState<StickmanExternalEvent | null>(null);
+
+  const destructibleRef = useRef<DestructibleNotebookHandle>(null);
 
   const selectedProjectId = controlledProjectId ?? localProjectId;
   const handleSelectProject = (id: string) => {
@@ -64,16 +80,12 @@ export function StickmanMode({
     };
   }, []);
 
-  // Scroll to initial section when switching from Original Mode
   useEffect(() => {
     if (initialSection === "about") return;
     const el = document.getElementById(`notebook-${initialSection}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "auto", block: "start" });
-    }
+    if (el) el.scrollIntoView({ behavior: "auto", block: "start" });
   }, [initialSection]);
 
-  // Observe visible sections to highlight active dock item
   useEffect(() => {
     const ids: NotebookSectionId[] = [
       "about",
@@ -86,7 +98,10 @@ export function StickmanMode({
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            const raw = entry.target.id.replace("notebook-", "") as NotebookSectionId;
+            const raw = entry.target.id.replace(
+              "notebook-",
+              ""
+            ) as NotebookSectionId;
             setActiveSection(raw);
             onSectionChange?.(raw);
           }
@@ -99,9 +114,61 @@ export function StickmanMode({
       const el = document.getElementById(`notebook-${id}`);
       if (el) observer.observe(el);
     }
-
     return () => observer.disconnect();
   }, [onSectionChange]);
+
+  // Hide floating blue-pen annotation on scroll so it never overlaps content
+  useEffect(() => {
+    const onScroll = () => {
+      setAnnotation(null);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Handle Victory (10s countdown) & Defeat (4.5s beat) notebook restoration
+  useEffect(() => {
+    if (combatOutcome === "none") {
+      setRestoreCountdown(null);
+      return;
+    }
+
+    if (combatOutcome === "stickman-won") {
+      setRestoreCountdown(10);
+      const interval = window.setInterval(() => {
+        setRestoreCountdown((prev) => {
+          if (prev === null || prev <= 1) {
+            window.clearInterval(interval);
+            return null;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+
+      const timer = window.setTimeout(() => {
+        destructibleRef.current?.restoreAll(() => {
+          setCombatOutcome("none");
+          setHasSword(false);
+        });
+      }, 10000);
+
+      return () => {
+        window.clearInterval(interval);
+        window.clearTimeout(timer);
+      };
+    }
+
+    if (combatOutcome === "user-won") {
+      const timer = window.setTimeout(() => {
+        destructibleRef.current?.restoreAll(() => {
+          setCombatOutcome("none");
+          setHasSword(false);
+        });
+      }, 4500);
+
+      return () => window.clearTimeout(timer);
+    }
+  }, [combatOutcome]);
 
   const handleNavigate = (
     id: NotebookSectionId,
@@ -109,10 +176,9 @@ export function StickmanMode({
   ) => {
     setActiveSection(id);
     onSectionChange?.(id);
+    setAnnotation(null);
     const el = document.getElementById(`notebook-${id}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     const rect = e.currentTarget.getBoundingClientRect();
     setStickmanEvent({
       type: "nav-click",
@@ -121,13 +187,46 @@ export function StickmanMode({
     });
   };
 
+  const handleExitCombat = useCallback(() => {
+    if (destructibleRef.current) {
+      destructibleRef.current.restoreAll(() => {
+        setCombatOutcome("none");
+        setHasSword(false);
+      });
+    } else {
+      setCombatOutcome("none");
+      setHasSword(false);
+    }
+  }, []);
+
+  const handleTriggerShake = useCallback(() => {
+    setShaking(true);
+    window.setTimeout(() => setShaking(false), 160);
+  }, []);
+
+  const handleAnnotate = useCallback(
+    (payload: AnnotationPayload) => {
+      if (hasSword) return;
+      setAnnotation(payload);
+      setStickmanEvent({
+        type: "annotate-item",
+        annotation: payload,
+      });
+    },
+    [hasSword]
+  );
+
+  const handleClearAnnotate = useCallback(() => {
+    setAnnotation(null);
+    setStickmanEvent({ type: "clear-annotate" });
+  }, []);
+
   return (
     <div
-      className={`stickman-mode-root ruled-paper-bg relative min-h-screen text-[#25221F] ${
+      className={`stickman-mode-root ruled-paper-bg relative min-h-screen text-[#25221F] transition-transform duration-75 ${
         hasSword ? "cursor-none" : ""
-      }`}
+      } ${shaking ? "translate-x-0.5 -translate-y-0.5" : ""}`}
     >
-      {/* Subtle vertical red notebook margin line on wider screens */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed top-0 bottom-0 left-6 hidden w-px bg-[#D97736]/25 lg:block xl:left-16"
@@ -139,13 +238,22 @@ export function StickmanMode({
       />
 
       <main className="relative z-10 mx-auto max-w-4xl px-5 sm:px-8">
-        <NotebookAbout />
+        <NotebookAbout
+          onAnnotate={handleAnnotate}
+          onClearAnnotate={handleClearAnnotate}
+        />
 
         <NotebookStack
-          onInspectTech={(label, targetX) =>
-            setStickmanEvent({ type: "inspect-tech", label, targetX })
-          }
-          onClearInspect={() => setStickmanEvent({ type: "clear-inspect" })}
+          onInspectTech={(label, description, targetX) => {
+            setAnnotation(null);
+            setStickmanEvent({
+              type: "inspect-tech",
+              label,
+              description,
+              targetX,
+            });
+          }}
+          onClearTech={() => setStickmanEvent({ type: "clear-tech" })}
         />
 
         <NotebookProjects
@@ -158,6 +266,8 @@ export function StickmanMode({
             setStickmanEvent({ type: "inspect-project", label, targetX })
           }
           onOpenDetails={() => setStickmanEvent({ type: "open-details" })}
+          onAnnotate={handleAnnotate}
+          onClearAnnotate={handleClearAnnotate}
         />
 
         <NotebookContributions
@@ -171,12 +281,37 @@ export function StickmanMode({
         />
       </main>
 
-      <SwordEasterEgg pickedUp={hasSword} onPickupChange={setHasSword} />
+      <DestructibleNotebookLayer ref={destructibleRef} active={hasSword} />
+
+      <BluePenAnnotations annotation={annotation} />
+
+      <SwordEasterEgg
+        pickedUp={hasSword}
+        onPickupChange={(picked) => {
+          if (picked) {
+            setAnnotation(null);
+            setCombatOutcome("none");
+            setHasSword(true);
+          } else {
+            handleExitCombat();
+          }
+        }}
+        outcome={combatOutcome}
+        restoreCountdown={restoreCountdown}
+        bloodFxEnabled={bloodFxEnabled}
+        onToggleBloodFx={() => setBloodFxEnabled((v) => !v)}
+      />
 
       <StickmanController
         hasSword={hasSword}
+        bloodFxEnabled={bloodFxEnabled}
         externalEvent={stickmanEvent}
-        onExitCombat={() => setHasSword(false)}
+        onSlashAt={(x, y, radius, dirX) =>
+          destructibleRef.current?.slashAt(x, y, radius, dirX)
+        }
+        onCombatOutcome={(o) => setCombatOutcome(o)}
+        onScreenShake={handleTriggerShake}
+        onExitCombat={handleExitCombat}
       />
     </div>
   );

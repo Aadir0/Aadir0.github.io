@@ -1,15 +1,24 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import type { CombatOutcome } from "./types";
 
 interface SwordEasterEggProps {
   pickedUp: boolean;
   onPickupChange: (picked: boolean) => void;
+  outcome: CombatOutcome;
+  restoreCountdown: number | null;
+  bloodFxEnabled: boolean;
+  onToggleBloodFx: () => void;
 }
 
 export function SwordEasterEgg({
   pickedUp,
   onPickupChange,
+  outcome,
+  restoreCountdown,
+  bloodFxEnabled,
+  onToggleBloodFx,
 }: SwordEasterEggProps) {
   const [hovered, setHovered] = useState(false);
   const cursorSwordRef = useRef<HTMLDivElement>(null);
@@ -22,6 +31,7 @@ export function SwordEasterEgg({
     let angle = -35;
 
     const handleMove = (e: PointerEvent) => {
+      if (outcome === "stickman-won") return;
       const dx = e.clientX - lastX;
       lastX = e.clientX;
       lastY = e.clientY;
@@ -32,8 +42,9 @@ export function SwordEasterEgg({
     };
 
     const handleDown = () => {
+      if (outcome === "stickman-won") return;
       if (cursorSwordRef.current) {
-        cursorSwordRef.current.style.transform = `translate3d(${lastX + 6}px, ${lastY - 28}px, 0) rotate(38deg) scale(1.12)`;
+        cursorSwordRef.current.style.transform = `translate3d(${lastX + 6}px, ${lastY - 28}px, 0) rotate(42deg) scale(1.14)`;
       }
     };
 
@@ -43,7 +54,15 @@ export function SwordEasterEgg({
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerdown", handleDown);
     };
-  }, [pickedUp]);
+  }, [pickedUp, outcome]);
+
+  // Knocked-away animation when stickman wins
+  useEffect(() => {
+    if (outcome !== "stickman-won" || !cursorSwordRef.current) return;
+    cursorSwordRef.current.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease";
+    cursorSwordRef.current.style.transform = `translate3d(${window.innerWidth * 0.65}px, ${window.innerHeight + 60}px, 0) rotate(540deg)`;
+    cursorSwordRef.current.style.opacity = "0";
+  }, [outcome]);
 
   return (
     <>
@@ -61,7 +80,6 @@ export function SwordEasterEgg({
             aria-label="Inspect mysterious notebook doodle"
             className="group relative flex h-11 w-11 items-center justify-center cursor-pointer"
           >
-            {/* Sword peeking out subtly on hover */}
             <svg
               viewBox="0 0 36 36"
               className={`absolute -top-2 -right-2 h-8 w-8 transition-all duration-300 ${
@@ -97,7 +115,6 @@ export function SwordEasterEgg({
               />
             </svg>
 
-            {/* Crumpled notebook paper doodle hiding the sword */}
             <svg
               viewBox="0 0 40 40"
               className="relative h-9 w-9 transition-transform duration-200 group-hover:scale-105"
@@ -126,7 +143,7 @@ export function SwordEasterEgg({
         </div>
       )}
 
-      {/* Sword attached to cursor */}
+      {/* Cursor-attached sword & combat controls */}
       {pickedUp && (
         <>
           <div
@@ -164,10 +181,9 @@ export function SwordEasterEgg({
             </svg>
           </div>
 
-          {/* Clean exit combat button */}
           <div
             data-stickman-ignore
-            className="fixed bottom-4 left-4 z-40"
+            className="fixed bottom-4 left-4 z-40 flex flex-wrap items-center gap-2"
           >
             <button
               type="button"
@@ -175,10 +191,29 @@ export function SwordEasterEgg({
               className="inline-flex items-center gap-1.5 rounded-full border border-[#25221F]/35 bg-[#F3EFE6]/95 px-3 py-1.5 font-hand-body text-sm text-[#25221F] transition-colors hover:border-[#D97736] hover:text-[#D97736] cursor-pointer"
             >
               <span>Put away sword</span>
-              <span className="text-xs text-[#777168] hidden sm:inline">
+              <span className="hidden text-xs text-[#777168] sm:inline">
                 (Esc)
               </span>
             </button>
+
+            <button
+              type="button"
+              onClick={onToggleBloodFx}
+              aria-pressed={bloodFxEnabled}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-hand-body text-sm transition-colors cursor-pointer ${
+                bloodFxEnabled
+                  ? "border-[#C92A2A]/45 bg-[#C92A2A]/10 text-[#9B1C1C]"
+                  : "border-[#25221F]/30 bg-[#F3EFE6]/95 text-[#777168]"
+              }`}
+            >
+              <span>Blood FX: {bloodFxEnabled ? "ON" : "OFF"}</span>
+            </button>
+
+            {restoreCountdown !== null && (
+              <span className="rounded-full border border-[#25221F]/25 bg-[#FAF6EE] px-3 py-1 font-hand-body text-xs text-[#777168]">
+                Restoring notebook in {restoreCountdown}s...
+              </span>
+            )}
           </div>
         </>
       )}

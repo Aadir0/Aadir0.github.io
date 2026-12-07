@@ -4,7 +4,7 @@ import {
   Plus_Jakarta_Sans,
   JetBrains_Mono,
   Caveat,
-  Patrick_Hand,
+  Kalam,
 } from "next/font/google";
 import "./globals.css";
 
@@ -33,9 +33,9 @@ const caveat = Caveat({
   display: "swap",
 });
 
-const patrickHand = Patrick_Hand({
+const kalam = Kalam({
   subsets: ["latin"],
-  weight: ["400"],
+  weight: ["300", "400", "700"],
   variable: "--font-hand-body",
   display: "swap",
 });
@@ -87,7 +87,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} ${caveat.variable} ${patrickHand.variable}`}
+      className={`${outfit.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} ${caveat.variable} ${kalam.variable}`}
     >
       <head>
         <link rel="preconnect" href="https://api.github.com" />
