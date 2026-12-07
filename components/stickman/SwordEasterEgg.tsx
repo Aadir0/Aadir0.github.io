@@ -9,6 +9,8 @@ interface SwordEasterEggProps {
   outcome: CombatOutcome;
   hasDestroyed: boolean;
   onResetNotebook: () => void;
+  destructionEnabled: boolean;
+  onToggleDestruction: () => void;
   stickmanHp: number;
   playerHp: number;
   maxHp: number;
@@ -20,6 +22,8 @@ export function SwordEasterEgg({
   outcome,
   hasDestroyed,
   onResetNotebook,
+  destructionEnabled,
+  onToggleDestruction,
   stickmanHp,
   playerHp,
   maxHp,
@@ -70,12 +74,26 @@ export function SwordEasterEgg({
 
   return (
     <>
-      {/* Top-left Reset Notebook button whenever anything is destroyed */}
-      {hasDestroyed && (
-        <div
-          data-stickman-ignore
-          className="fixed top-3 left-3.5 z-50 sm:top-4 sm:left-5"
+      {/* Top-left Destruction toggle & Reset Notebook button */}
+      <div
+        data-stickman-ignore
+        className="fixed top-3 left-3.5 z-50 flex items-center gap-2 sm:top-4 sm:left-5"
+      >
+        <button
+          type="button"
+          onClick={onToggleDestruction}
+          aria-pressed={destructionEnabled}
+          title="Toggle letter & card destruction"
+          className={`rounded-full border px-3 py-1.5 font-hand-body text-xs shadow-xs transition-colors cursor-pointer ${
+            destructionEnabled
+              ? "border-[#D97736]/55 bg-[#FAF6EE]/95 text-[#B5591C] hover:border-[#D97736]"
+              : "border-[#25221F]/30 bg-[#FAF6EE]/95 text-[#777168] hover:border-[#25221F]/60"
+          }`}
         >
+          Destruction: {destructionEnabled ? "ON" : "OFF"}
+        </button>
+
+        {hasDestroyed && (
           <button
             type="button"
             onClick={onResetNotebook}
@@ -83,8 +101,8 @@ export function SwordEasterEgg({
           >
             ↺ Reset Notebook
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       {!pickedUp && (
         <div

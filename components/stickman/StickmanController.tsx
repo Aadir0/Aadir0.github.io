@@ -56,24 +56,44 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
+let lastAutonomousChoice: string = "";
+
 function pickWeightedAutonomous():
   | "idle"
   | "walk"
   | "sit"
   | "look"
   | "climb"
+  | "stretch"
   | "jump"
   | "wave"
   | "run" {
-  const r = Math.random();
-  if (r < 0.30) return "idle";
-  if (r < 0.54) return "walk";
-  if (r < 0.68) return "sit";
-  if (r < 0.78) return "look";
-  if (r < 0.88) return "climb";
-  if (r < 0.93) return "wave";
-  if (r < 0.97) return "jump";
-  return "run";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = Math.random();
+    const pick =
+      r < 0.25
+        ? "idle"
+        : r < 0.47
+        ? "walk"
+        : r < 0.61
+        ? "sit"
+        : r < 0.71
+        ? "look"
+        : r < 0.81
+        ? "climb"
+        : r < 0.88
+        ? "stretch"
+        : r < 0.93
+        ? "wave"
+        : r < 0.97
+        ? "jump"
+        : "run";
+    if (pick !== lastAutonomousChoice || attempt === 2) {
+      lastAutonomousChoice = pick;
+      return pick;
+    }
+  }
+  return "idle";
 }
 
 function getClimbablePlatforms(): Array<{
@@ -767,6 +787,29 @@ function computeTargetPose(
         swingArc: false,
       };
     }
+    case "stretch": {
+      const reach = Math.sin(t * 3.2) * 8;
+      return {
+        lean: -8,
+        scaleX: 0.96,
+        scaleY: 1.06,
+        headTilt: -10,
+        lUpperArm: -158 - reach,
+        lLowerArm: -10,
+        rUpperArm: -158 - reach,
+        rLowerArm: -10,
+        lUpperLeg: -6,
+        lLowerLeg: 4,
+        rUpperLeg: 6,
+        rLowerLeg: 4,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
+    }
     case "tired": {
       const pant = Math.sin(t * 5) * 3;
       return {
@@ -1213,6 +1256,37 @@ export function StickmanController({
       sim.targetMode = "interact";
     };
 
+    const handleDblClick = (e: MouseEvent) => {
+      if (
+        hasSwordRef.current ||
+        sim.isDragging ||
+        sim.isHanging ||
+        sim.outcome !== "none"
+      ) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-stickman-ignore], a, button")) return;
+
+      // Double-clicking stickman -> happy 360 backflip!
+      if (Math.hypot(e.clientX - (sim.x + 40), e.clientY - (sim.y + 44)) < 56) {
+        sim.isGrounded = false;
+        sim.vy = -430;
+        sim.vx = 0;
+        sim.angVel = -660;
+        sim.isThrown = true;
+        sim.animState = "jump";
+        setBadge("woohoo!", 1.1);
+        return;
+      }
+
+      // Double-clicking empty paper -> stickman runs over to inspect!
+      sim.targetX = clamp(e.clientX - 40, 16, window.innerWidth - 96);
+      sim.targetY = sim.floorY;
+      sim.targetMode = "interact";
+      setBadge("what's this?", 1.1);
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && hasSwordRef.current) {
         onExitCombat?.();
@@ -1225,6 +1299,7 @@ export function StickmanController({
     window.addEventListener("pointercancel", handlePointerUp);
     window.addEventListener("pointerdown", handlePointerDown, { passive: true });
     document.addEventListener("click", handleDocClick, { passive: true });
+    document.addEventListener("dblclick", handleDblClick, { passive: true });
     window.addEventListener("keydown", handleKeyDown);
 
     let rafId = 0;
@@ -1582,7 +1657,9 @@ export function StickmanController({
               sim.animState = "interact";
               sim.stateTimer = 0.5;
             } else if (sim.targetMode === "sitWord" && sim.targetY === null) {
-              // Side-wall sit: face away from wall leaning back!
+              // Side-wall sit: always ensure grounded on floorY (never mid-air!)
+              sim.y = sim.floorY;
+              sim.isGrounded = true;
               sim.facing = sim.x < window.innerWidth * 0.5 ? 1 : -1;
               sim.animState = "sit";
               sim.stateTimer = 3.2;
@@ -1670,11 +1747,17 @@ export function StickmanController({
                     sim.targetY = p.y;
                     sim.targetMode = "sitWord";
                   } else {
+                    sim.y = sim.floorY;
                     sim.animState = "sit";
                     sim.stateTimer = 2.6;
                   }
                 }
                 sim.aiNextSwitch = 3.4;
+              } else if (choice === "stretch") {
+                sim.animState = "stretch";
+                sim.stateTimer = 2.0;
+                setBadge("*stretch*", 1.2);
+                sim.aiNextSwitch = 2.8;
               } else if (choice === "look") {
                 sim.animState = "look";
                 sim.stateTimer = 1.8;
@@ -1798,6 +1881,7 @@ export function StickmanController({
       window.removeEventListener("pointercancel", handlePointerUp);
       window.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("click", handleDocClick);
+      document.removeEventListener("dblclick", handleDblClick);
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [onExitCombat]);

@@ -385,12 +385,20 @@ export const DestructibleNotebookLayer = forwardRef<
 
           if (!b.node) {
             if (b.kind === "card") {
+              const computedDisplay = window.getComputedStyle(b.ownerEl).display;
               const clone = b.ownerEl.cloneNode(true) as HTMLElement;
               clone.style.position = "fixed";
               clone.style.top = "0px";
               clone.style.left = "0px";
-              clone.style.width = `${b.width}px`;
-              clone.style.height = `${b.height}px`;
+              clone.style.display = computedDisplay === "inline" ? "inline-block" : computedDisplay;
+              clone.style.boxSizing = "border-box";
+              clone.style.width = `${Math.ceil(b.width)}px`;
+              clone.style.height = `${Math.ceil(b.height)}px`;
+              clone.style.minWidth = "0px";
+              clone.style.minHeight = "0px";
+              clone.style.maxWidth = `${Math.ceil(b.width)}px`;
+              clone.style.maxHeight = `${Math.ceil(b.height)}px`;
+              clone.style.overflow = "hidden";
               clone.style.margin = "0px";
               clone.style.opacity = "1";
               clone.style.pointerEvents = "none";

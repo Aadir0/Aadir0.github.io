@@ -52,6 +52,7 @@ export function StickmanMode({
   const [reposLoading, setReposLoading] = useState(true);
   const [localProjectId, setLocalProjectId] = useState(MODERN_GAMES[0].id);
   const [hasSword, setHasSword] = useState(false);
+  const [destructionEnabled, setDestructionEnabled] = useState(true);
   const [isThrowing, setIsThrowing] = useState(false);
   const [hasDestroyed, setHasDestroyed] = useState(false);
   const [combatOutcome, setCombatOutcome] = useState<CombatOutcome>("none");
@@ -286,7 +287,7 @@ export function StickmanMode({
 
       <DestructibleNotebookLayer
         ref={destructibleRef}
-        active={hasSword || isThrowing || hasDestroyed}
+        active={destructionEnabled && (hasSword || isThrowing || hasDestroyed)}
         onDestroyedChange={setHasDestroyed}
       />
 
@@ -312,6 +313,15 @@ export function StickmanMode({
         outcome={combatOutcome}
         hasDestroyed={hasDestroyed}
         onResetNotebook={handleResetNotebook}
+        destructionEnabled={destructionEnabled}
+        onToggleDestruction={() => {
+          setDestructionEnabled((prev) => {
+            if (prev && hasDestroyed) {
+              destructibleRef.current?.restoreAll(() => setHasDestroyed(false));
+            }
+            return !prev;
+          });
+        }}
         stickmanHp={stickmanHp}
         playerHp={playerHp}
         maxHp={MAX_DUEL_HP}
@@ -321,7 +331,9 @@ export function StickmanMode({
         hasSword={hasSword}
         externalEvent={stickmanEvent}
         onSlashAt={(x, y, radius, dirX) =>
-          destructibleRef.current?.slashAt(x, y, radius, dirX)
+          destructionEnabled
+            ? destructibleRef.current?.slashAt(x, y, radius, dirX)
+            : undefined
         }
         onCombatOutcome={(o) => setCombatOutcome(o)}
         onHpChange={handleHpChange}

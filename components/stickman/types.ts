@@ -23,6 +23,7 @@ export type StickmanAnimState =
   | "write"
   | "chalkboard"
   | "wave"
+  | "stretch"
   | "tired"
   | "sleep";
 
