@@ -23,10 +23,11 @@ interface PhysicsFragment {
   displaced: boolean;
   restoring: boolean;
   node: HTMLElement | null;
-  isCard: boolean;
+  kind: "char" | "card" | "cell";
   char?: string;
   font?: string;
   color?: string;
+  bgColor?: string;
 }
 
 export interface DestructibleNotebookHandle {
@@ -97,8 +98,7 @@ export const DestructibleNotebookLayer = forwardRef<
           }
           el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
         } else if (b.displaced) {
-          if (b.isCard) {
-            // Cards stay in place and rotate to a random crooked angle!
+          if (b.kind === "card") {
             const blend = 1 - Math.exp(-12 * dt);
             const diff = b.targetAngle - b.angle;
             if (Math.abs(diff) > 0.3) {
@@ -113,7 +113,7 @@ export const DestructibleNotebookLayer = forwardRef<
             b.y += b.vy * dt;
             b.angle += b.angVel * dt;
 
-            const maxBottom = window.innerHeight - Math.min(b.height + 12, 52);
+            const maxBottom = window.innerHeight - Math.min(b.height + 12, 48);
             if (b.y > maxBottom) {
               b.y = maxBottom;
               b.vy = -Math.abs(b.vy) * 0.28;
@@ -164,11 +164,10 @@ export const DestructibleNotebookLayer = forwardRef<
 
     const list: PhysicsFragment[] = [];
 
-    // 1. Capture ALL characters of each visible [data-destructible="true"] element (never cut an element mid-word!)
+    // 1. Text letters [data-destructible="true"]
     const textEls = Array.from(
       document.querySelectorAll<HTMLElement>('[data-destructible="true"]')
     );
-
     for (const el of textEls) {
       const rect = el.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > window.innerHeight) continue;
@@ -206,7 +205,7 @@ export const DestructibleNotebookLayer = forwardRef<
             displaced: false,
             restoring: false,
             node: null,
-            isCard: false,
+            kind: "char",
             char: ch,
             font,
             color,
@@ -215,7 +214,37 @@ export const DestructibleNotebookLayer = forwardRef<
       }
     }
 
-    // 2. Capture whole cards [data-destructible-card="true"]
+    // 2. Green contribution cells [data-destructible-cell="true"]
+    const cellEls = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-destructible-cell="true"]')
+    );
+    for (const el of cellEls) {
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > window.innerHeight || rect.width === 0) {
+        continue;
+      }
+      list.push({
+        ownerEl: el,
+        origX: rect.left,
+        origY: rect.top,
+        width: rect.width,
+        height: rect.height,
+        x: rect.left,
+        y: rect.top,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        targetAngle: 0,
+        angVel: 0,
+        displaced: false,
+        restoring: false,
+        node: null,
+        kind: "cell",
+        bgColor: el.style.backgroundColor || "#4E9A59",
+      });
+    }
+
+    // 3. Rotating cards [data-destructible-card="true"]
     const cardEls = Array.from(
       document.querySelectorAll<HTMLElement>('[data-destructible-card="true"]')
     );
@@ -240,7 +269,7 @@ export const DestructibleNotebookLayer = forwardRef<
         displaced: false,
         restoring: false,
         node: null,
-        isCard: true,
+        kind: "card",
       });
     }
 
@@ -285,12 +314,13 @@ export const DestructibleNotebookLayer = forwardRef<
         if (b.displaced || b.restoring) continue;
         const cx = b.origX + b.width * 0.5;
         const cy = b.origY + b.height * 0.5;
-        if (Math.hypot(cx - x, cy - y) <= radius + (b.isCard ? 30 : 0)) {
+        if (Math.hypot(cx - x, cy - y) <= radius + (b.kind === "card" ? 30 : 0)) {
           newlyBrokenOwners.add(b.ownerEl);
         }
       }
 
       if (newlyBrokenOwners.size > 0 && containerRef.current) {
+        const docFrag = document.createDocumentFragment();
         for (const b of fragmentsRef.current) {
           if (!newlyBrokenOwners.has(b.ownerEl)) continue;
           if (!hiddenElsRef.current.has(b.ownerEl)) {
@@ -299,7 +329,7 @@ export const DestructibleNotebookLayer = forwardRef<
           }
 
           if (!b.node) {
-            if (b.isCard) {
+            if (b.kind === "card") {
               const clone = b.ownerEl.cloneNode(true) as HTMLElement;
               clone.style.position = "fixed";
               clone.style.top = "0px";
@@ -309,10 +339,28 @@ export const DestructibleNotebookLayer = forwardRef<
               clone.style.margin = "0px";
               clone.style.opacity = "1";
               clone.style.pointerEvents = "none";
+              clone.style.contain = "layout style paint";
+              clone.style.backfaceVisibility = "hidden";
               clone.style.willChange = "transform";
               clone.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
-              containerRef.current.appendChild(clone);
+              docFrag.appendChild(clone);
               b.node = clone;
+            } else if (b.kind === "cell") {
+              const tile = document.createElement("div");
+              tile.style.position = "fixed";
+              tile.style.top = "0px";
+              tile.style.left = "0px";
+              tile.style.width = `${b.width}px`;
+              tile.style.height = `${b.height}px`;
+              tile.style.borderRadius = "2px";
+              tile.style.backgroundColor = b.bgColor ?? "#4E9A59";
+              tile.style.border = "1px solid rgba(37,34,31,0.18)";
+              tile.style.contain = "layout style paint";
+              tile.style.backfaceVisibility = "hidden";
+              tile.style.willChange = "transform";
+              tile.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
+              docFrag.appendChild(tile);
+              b.node = tile;
             } else {
               const span = document.createElement("span");
               span.textContent = b.char ?? "";
@@ -322,19 +370,23 @@ export const DestructibleNotebookLayer = forwardRef<
               span.style.font = b.font ?? "";
               span.style.color = b.color ?? "#25221F";
               span.style.lineHeight = "1";
+              span.style.contain = "layout style paint";
+              span.style.backfaceVisibility = "hidden";
               span.style.willChange = "transform";
               span.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
-              containerRef.current.appendChild(span);
+              docFrag.appendChild(span);
               b.node = span;
             }
           }
 
           const cx = b.origX + b.width * 0.5;
           const cy = b.origY + b.height * 0.5;
-          if (Math.hypot(cx - x, cy - y) <= radius * 1.45 + (b.isCard ? 36 : 0)) {
+          if (
+            Math.hypot(cx - x, cy - y) <=
+            radius * 1.45 + (b.kind === "card" ? 36 : 0)
+          ) {
             b.displaced = true;
-            if (b.isCard) {
-              // Cards stay in place and just tilt/rotate at a random angle!
+            if (b.kind === "card") {
               const sign = Math.random() < 0.5 ? -1 : 1;
               b.targetAngle = sign * (12 + Math.random() * 34);
             } else {
@@ -346,6 +398,7 @@ export const DestructibleNotebookLayer = forwardRef<
             hitAny = true;
           }
         }
+        containerRef.current.appendChild(docFrag);
       }
 
       for (const b of fragmentsRef.current) {
@@ -354,7 +407,7 @@ export const DestructibleNotebookLayer = forwardRef<
         const cy = b.y + b.height * 0.5;
         if (Math.hypot(cx - x, cy - y) <= radius) {
           b.displaced = true;
-          if (b.isCard) {
+          if (b.kind === "card") {
             const sign = Math.random() < 0.5 ? -1 : 1;
             b.targetAngle = sign * (12 + Math.random() * 34);
           } else {

@@ -24,6 +24,7 @@ import {
   type DestructibleNotebookHandle,
 } from "./DestructibleNotebookLayer";
 import { BluePenAnnotations } from "./BluePenAnnotations";
+import { ExperimentalWeatherSky } from "./ExperimentalWeatherSky";
 import type {
   AnnotationPayload,
   CombatOutcome,
@@ -52,6 +53,7 @@ export function StickmanMode({
   const [reposLoading, setReposLoading] = useState(true);
   const [localProjectId, setLocalProjectId] = useState(MODERN_GAMES[0].id);
   const [hasSword, setHasSword] = useState(false);
+  const [skyFxEnabled, setSkyFxEnabled] = useState(false);
   const [isThrowing, setIsThrowing] = useState(false);
   const [hasDestroyed, setHasDestroyed] = useState(false);
   const [combatOutcome, setCombatOutcome] = useState<CombatOutcome>("none");
@@ -293,6 +295,11 @@ export function StickmanMode({
       <BluePenAnnotations
         text={writingPos && pendingAnnotation ? pendingAnnotation.text : null}
         pos={writingPos}
+      />
+
+      <ExperimentalWeatherSky
+        enabled={skyFxEnabled}
+        onToggle={() => setSkyFxEnabled((v) => !v)}
       />
 
       <SwordEasterEgg

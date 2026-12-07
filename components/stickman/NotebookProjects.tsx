@@ -300,11 +300,17 @@ export function NotebookProjects({
                       isRightAligned ? "md:justify-end" : "md:justify-start"
                     }`}
                   >
-                    <span className="rounded-full border border-[#25221F]/25 bg-[#F3EFE6] px-2.5 py-0.5 font-hand-body text-xs text-[#777168]">
+                    <span
+                      data-destructible="true"
+                      className="rounded-full border border-[#25221F]/25 bg-[#F3EFE6] px-2.5 py-0.5 font-hand-body text-xs text-[#777168]"
+                    >
                       {details.genre}
                     </span>
                     {details.award && (
-                      <span className="rounded-full border border-[#D97736]/45 bg-[#D97736]/10 px-2.5 py-0.5 font-hand-body text-xs text-[#B5591C]">
+                      <span
+                        data-destructible="true"
+                        className="rounded-full border border-[#D97736]/45 bg-[#D97736]/10 px-2.5 py-0.5 font-hand-body text-xs text-[#B5591C]"
+                      >
                         ★ {details.award}
                       </span>
                     )}
@@ -318,7 +324,10 @@ export function NotebookProjects({
                     {currentProject.title}
                   </h3>
 
-                  <p className="font-hand-body text-lg leading-relaxed text-[#25221F]">
+                  <p
+                    data-destructible="true"
+                    className="font-hand-body text-lg leading-relaxed text-[#25221F]"
+                  >
                     {currentProject.descriptionParts.map((part, idx) =>
                       part.highlight ? (
                         <span

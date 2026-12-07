@@ -110,7 +110,10 @@ export function NotebookStack({
         >
           Languages &amp; Tools
         </h2>
-        <p className="font-hand-body text-base text-[#777168] sm:text-lg">
+        <p
+          data-destructible="true"
+          className="font-hand-body text-base text-[#777168] sm:text-lg"
+        >
           Hover or tap any card to read a quick note on how I use it.
         </p>
       </div>
@@ -186,14 +189,20 @@ export function NotebookStack({
       {/* Clean inline handwritten note (replaces the stickman-covering banner) */}
       <div className="min-h-[56px] border-t border-dashed border-[#D8D2C7] pt-3">
         {selectedItem ? (
-          <p className="font-hand-body text-base text-[#2866B2] sm:text-lg">
+          <p
+            data-destructible="true"
+            className="font-hand-body text-base text-[#2866B2] sm:text-lg"
+          >
             <span className="font-bold text-[#25221F]">
               {selectedItem.name}:
             </span>{" "}
             {selectedItem.description}
           </p>
         ) : (
-          <p className="font-hand-body text-sm text-[#777168]">
+          <p
+            data-destructible="true"
+            className="font-hand-body text-sm text-[#777168]"
+          >
             Select any language or tool above to see notes.
           </p>
         )}

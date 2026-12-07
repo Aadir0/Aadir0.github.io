@@ -26,7 +26,10 @@ export function NotebookContact({ onReachContact }: NotebookContactProps) {
         >
           Let&apos;s make something fun.
         </h2>
-        <p className="max-w-xl font-hand-body text-lg text-[#777168] sm:text-xl">
+        <p
+          data-destructible="true"
+          className="max-w-xl font-hand-body text-lg text-[#777168] sm:text-xl"
+        >
           Find my repositories, playable builds, and profiles below. Always
           happy to collaborate on games and creative experiments!
         </p>

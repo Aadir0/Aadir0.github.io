@@ -70,10 +70,26 @@ export function SwordEasterEgg({
 
   return (
     <>
+      {/* Top-left Reset Notebook button whenever anything is destroyed */}
+      {hasDestroyed && (
+        <div
+          data-stickman-ignore
+          className="fixed top-3 left-3.5 z-50 sm:top-4 sm:left-5"
+        >
+          <button
+            type="button"
+            onClick={onResetNotebook}
+            className="rounded-full border border-[#2866B2]/50 bg-[#FAF6EE]/95 px-3 py-1.5 font-hand-body text-xs text-[#2866B2] shadow-xs transition-colors hover:border-[#2866B2] hover:bg-[#2866B2]/10 cursor-pointer"
+          >
+            ↺ Reset Notebook
+          </button>
+        </div>
+      )}
+
       {!pickedUp && (
         <div
           data-stickman-ignore
-          className="fixed bottom-4 left-4 z-30 flex items-center gap-2 select-none"
+          className="fixed bottom-4 left-4 z-30 select-none"
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
         >
@@ -143,16 +159,6 @@ export function SwordEasterEgg({
               </span>
             )}
           </button>
-
-          {hasDestroyed && (
-            <button
-              type="button"
-              onClick={onResetNotebook}
-              className="rounded-full border border-[#2866B2]/45 bg-[#F3EFE6]/95 px-3 py-1 font-hand-body text-sm text-[#2866B2] transition-colors hover:border-[#2866B2] hover:bg-[#2866B2]/10 cursor-pointer"
-            >
-              Reset Notebook
-            </button>
-          )}
         </div>
       )}
 
@@ -209,16 +215,6 @@ export function SwordEasterEgg({
                 (Esc)
               </span>
             </button>
-
-            {hasDestroyed && (
-              <button
-                type="button"
-                onClick={onResetNotebook}
-                className="rounded-full border border-[#2866B2]/45 bg-[#FAF6EE] px-3 py-1.5 font-hand-body text-sm text-[#2866B2] transition-colors hover:border-[#2866B2] hover:bg-[#2866B2]/10 cursor-pointer"
-              >
-                Reset Notebook
-              </button>
-            )}
 
             <div className="flex items-center gap-3 rounded-full border border-[#25221F]/25 bg-[#FAF6EE]/95 px-3 py-1 font-hand-body text-xs text-[#25221F]">
               <span>

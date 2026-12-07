@@ -48,12 +48,12 @@ function NotebookCalendarCard({
   );
 
   return (
-    <div
-      data-destructible-card="true"
-      className="rounded-sm border border-[#D8D2C7] bg-[#FAF6EE]/90 p-4 sm:p-5"
-    >
+    <div className="rounded-sm border border-[#D8D2C7] bg-[#FAF6EE]/90 p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-[#D8D2C7] pb-2.5">
-        <h3 className="font-hand-heading text-2xl font-bold text-[#25221F]">
+        <h3
+          data-destructible="true"
+          className="font-hand-heading text-2xl font-bold text-[#25221F]"
+        >
           {title}
         </h3>
         <a
@@ -62,13 +62,13 @@ function NotebookCalendarCard({
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 font-hand-body text-base text-[#777168] hover:text-[#25221F]"
         >
-          <span>@{handle}</span>
+          <span data-destructible="true">@{handle}</span>
           <ArrowUpRight className="h-3.5 w-3.5" />
         </a>
       </div>
 
       <div className="mb-3 flex min-h-[22px] flex-wrap items-center justify-between gap-2 font-hand-body text-base">
-        <span className="text-[#25221F]">
+        <span data-destructible="true" className="text-[#25221F]">
           {loading ? "Loading calendar..." : error ? fallbackText : summary}
         </span>
         {hovered && (
@@ -101,6 +101,7 @@ function NotebookCalendarCard({
                     day ? (
                       <div
                         key={day.date}
+                        data-destructible-cell={day.count > 0 ? "true" : undefined}
                         onMouseEnter={() => {
                           setHovered(day);
                           if (day.count > 0) {

@@ -935,7 +935,18 @@ export function StickmanController({
       sim.targetMode = "none";
       sim.animState = "idle";
     } else if (externalEvent.type === "annotate-item") {
-      // Write right where he currently stands (no walking away!)
+      // Only write when grounded and completely recovered (never in air or lying down!)
+      if (
+        !sim.isGrounded ||
+        sim.isThrown ||
+        sim.animState === "lie" ||
+        sim.animState === "fall" ||
+        sim.animState === "jump" ||
+        sim.animState === "throw" ||
+        sim.animState === "tired"
+      ) {
+        return;
+      }
       sim.targetX = null;
       sim.animState = "write";
       sim.stateTimer = 2.6;
