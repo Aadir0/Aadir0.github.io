@@ -34,7 +34,7 @@ export function BluePenAnnotations({ text, pos }: BluePenAnnotationsProps) {
   if (!text || !pos) return null;
 
   const left = Math.max(16, Math.min(window.innerWidth - 220, pos.x));
-  const top = Math.max(70, pos.y - 14);
+  const top = Math.max(66, pos.y - 22);
 
   return (
     <p

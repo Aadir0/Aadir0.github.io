@@ -632,17 +632,17 @@ function computeTargetPose(
         swingArc: false,
       };
     case "write": {
-      const glide = Math.sin(t * 8.5);
-      const stroke = Math.sin(t * 16);
+      const glide = Math.sin(t * 7.5);
+      const stroke = Math.sin(t * 14);
       return {
-        lean: 11,
+        lean: 9,
         scaleX: 1,
         scaleY: 0.99,
-        headTilt: 8 + glide * 2,
+        headTilt: 5 + glide * 2,
         lUpperArm: 14,
         lLowerArm: -14,
-        rUpperArm: -56 + glide * 6,
-        rLowerArm: -26 + stroke * 7,
+        rUpperArm: -70 + glide * 6,
+        rLowerArm: -34 + stroke * 6,
         lUpperLeg: -8,
         lLowerLeg: 6,
         rUpperLeg: 8,
@@ -650,7 +650,7 @@ function computeTargetPose(
         swordAngle: 0,
         showSword: false,
         showPen: true,
-        penAngle: -42 + stroke * 8,
+        penAngle: -30 + stroke * 7,
         showChalkboard: false,
         swingArc: false,
       };
@@ -1003,8 +1003,8 @@ export function StickmanController({
       sim.animState = "write";
       sim.stateTimer = 2.6;
       onWritingChangeRef.current?.(true, {
-        x: writeRight ? sim.x + 62 : Math.max(16, sim.x - 216),
-        y: sim.y + 52,
+        x: writeRight ? sim.x + 68 : Math.max(16, sim.x - 216),
+        y: sim.y + 30,
       });
     } else if (externalEvent.type === "clear-annotate") {
       onWritingChangeRef.current?.(false);
@@ -1747,7 +1747,7 @@ export function StickmanController({
         sim.fightSubPhase,
         isMovingHoriz
       );
-      const blend = 1 - Math.exp(-16 * dt);
+      const blend = 1 - Math.exp(-12.5 * dt);
       const p = sim.pose;
 
       p.x = sim.x;
