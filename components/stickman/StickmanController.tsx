@@ -11,7 +11,6 @@ import type {
 
 interface StickmanControllerProps {
   hasSword: boolean;
-  darkPaper?: boolean;
   externalEvent: StickmanExternalEvent | null;
   onSlashAt?: (x: number, y: number, radius: number, dirX: number) => void;
   onCombatOutcome?: (outcome: CombatOutcome) => void;
@@ -792,7 +791,6 @@ function computeTargetPose(
 
 export function StickmanController({
   hasSword,
-  darkPaper = false,
   externalEvent,
   onSlashAt,
   onCombatOutcome,
@@ -1790,7 +1788,6 @@ export function StickmanController({
     <>
       <StickmanCharacter
         ref={rigRef}
-        darkPaper={darkPaper}
         onPointerDown={handleStickmanPointerDown}
       />
 

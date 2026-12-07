@@ -52,7 +52,6 @@ export function StickmanMode({
   const [reposLoading, setReposLoading] = useState(true);
   const [localProjectId, setLocalProjectId] = useState(MODERN_GAMES[0].id);
   const [hasSword, setHasSword] = useState(false);
-  const [darkPaper, setDarkPaper] = useState(false);
   const [isThrowing, setIsThrowing] = useState(false);
   const [hasDestroyed, setHasDestroyed] = useState(false);
   const [combatOutcome, setCombatOutcome] = useState<CombatOutcome>("none");
@@ -169,38 +168,14 @@ export function StickmanMode({
     []
   );
 
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem("stickman-dark-paper") === "1") {
-        setDarkPaper(true);
-      }
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
-
-  const toggleDarkPaper = () => {
-    setDarkPaper((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem("stickman-dark-paper", next ? "1" : "0");
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
-  };
-
   const hideCursorForDuel = hasSword && combatOutcome === "none";
 
   return (
     <div
       ref={rootRef}
-      className={`stickman-mode-root relative flex min-h-screen flex-col overflow-x-hidden transition-colors duration-200 ${
-        darkPaper
-          ? "ruled-paper-dark text-[#E8E4DC]"
-          : "ruled-paper-bg text-[#25221F]"
-      } ${hideCursorForDuel ? "cursor-none" : ""}`}
+      className={`stickman-mode-root ruled-paper-bg relative flex min-h-screen flex-col overflow-x-hidden text-[#25221F] transition-transform duration-75 ${
+        hideCursorForDuel ? "cursor-none" : ""
+      }`}
     >
       <div
         aria-hidden="true"
@@ -337,8 +312,6 @@ export function StickmanMode({
         outcome={combatOutcome}
         hasDestroyed={hasDestroyed}
         onResetNotebook={handleResetNotebook}
-        darkPaper={darkPaper}
-        onToggleDarkPaper={toggleDarkPaper}
         stickmanHp={stickmanHp}
         playerHp={playerHp}
         maxHp={MAX_DUEL_HP}
@@ -346,7 +319,6 @@ export function StickmanMode({
 
       <StickmanController
         hasSword={hasSword}
-        darkPaper={darkPaper}
         externalEvent={stickmanEvent}
         onSlashAt={(x, y, radius, dirX) =>
           destructibleRef.current?.slashAt(x, y, radius, dirX)

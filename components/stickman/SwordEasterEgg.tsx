@@ -9,8 +9,6 @@ interface SwordEasterEggProps {
   outcome: CombatOutcome;
   hasDestroyed: boolean;
   onResetNotebook: () => void;
-  darkPaper: boolean;
-  onToggleDarkPaper: () => void;
   stickmanHp: number;
   playerHp: number;
   maxHp: number;
@@ -22,8 +20,6 @@ export function SwordEasterEgg({
   outcome,
   hasDestroyed,
   onResetNotebook,
-  darkPaper,
-  onToggleDarkPaper,
   stickmanHp,
   playerHp,
   maxHp,
@@ -74,26 +70,12 @@ export function SwordEasterEgg({
 
   return (
     <>
-      {/* Top-left Light/Dark Grey-Paper toggle & Reset Notebook button */}
-      <div
-        data-stickman-ignore
-        className="fixed top-3 left-3.5 z-50 flex items-center gap-2 sm:top-4 sm:left-5"
-      >
-        <button
-          type="button"
-          onClick={onToggleDarkPaper}
-          aria-pressed={darkPaper}
-          title={darkPaper ? "Switch to Light Paper" : "Switch to Dark Grey Paper"}
-          className={`rounded-full border px-3 py-1.5 font-hand-body text-xs shadow-xs transition-colors cursor-pointer ${
-            darkPaper
-              ? "border-[#E8E4DC]/35 bg-[#353533]/95 text-[#E8E4DC] hover:border-[#E8E4DC]/70"
-              : "border-[#25221F]/30 bg-[#FAF6EE]/95 text-[#25221F] hover:border-[#25221F]/60"
-          }`}
+      {/* Top-left Reset Notebook button whenever anything is destroyed */}
+      {hasDestroyed && (
+        <div
+          data-stickman-ignore
+          className="fixed top-3 left-3.5 z-50 sm:top-4 sm:left-5"
         >
-          {darkPaper ? "☀ Light" : "☾ Dark"}
-        </button>
-
-        {hasDestroyed && (
           <button
             type="button"
             onClick={onResetNotebook}
@@ -101,8 +83,8 @@ export function SwordEasterEgg({
           >
             ↺ Reset Notebook
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {!pickedUp && (
         <div

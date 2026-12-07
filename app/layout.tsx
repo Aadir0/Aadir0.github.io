@@ -41,7 +41,7 @@ const kalam = Kalam({
 });
 
 export const metadata: Metadata = {
-  title: "Aaditya Raj Singh — Game Developer Portfolio",
+  title: "cholebhature",
   description:
     "Computer Science student & Indie Game Developer crafting worlds in Unity and C#. Building tactile movement, systemic mechanics, and memorable experiences.",
   keywords: [
@@ -60,17 +60,17 @@ export const metadata: Metadata = {
   creator: "Aaditya Raj Singh",
   publisher: "Aaditya Raj Singh",
   openGraph: {
-    title: "Aaditya Raj Singh — Game Developer Portfolio",
+    title: "cholebhature",
     description:
       "Computer Science student building playful worlds, strange mechanics, and memorable experiences in Unity and C#.",
     type: "website",
     url: "https://cholebhature.me",
-    siteName: "Aaditya Raj Singh Portfolio",
+    siteName: "cholebhature",
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Aaditya Raj Singh — Game Developer",
+    title: "cholebhature",
     description: "Indie game developer crafting worlds in Unity and C#.",
   },
   robots: {
