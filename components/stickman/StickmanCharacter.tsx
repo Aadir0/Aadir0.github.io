@@ -129,7 +129,7 @@ export const StickmanCharacter = forwardRef<
         swordRef.current.style.display = p.showSword ? "block" : "none";
         swordRef.current.setAttribute(
           "transform",
-          `rotate(${p.swordAngle.toFixed(1)} 40 64)`
+          `rotate(${p.swordAngle.toFixed(1)} 40 63)`
         );
       }
       if (swingArcRef.current) {
@@ -142,16 +142,15 @@ export const StickmanCharacter = forwardRef<
           `rotate(${p.penAngle.toFixed(1)} 40 63)`
         );
       }
+      // Front-held board centered in front of stickman's chest, gripped by both hands
       if (boardContainerRef.current) {
         if (p.showChalkboard && p.boardLift > 0.02) {
           boardContainerRef.current.style.display = "block";
           boardContainerRef.current.style.opacity = String(
             Math.min(1, p.boardLift * 1.3)
           );
-          const liftY = (1 - p.boardLift) * 18;
-          const placeRight = p.x < window.innerWidth * 0.55;
-          boardContainerRef.current.style.left = placeRight ? "64px" : "-236px";
-          boardContainerRef.current.style.transform = `translateY(${liftY.toFixed(1)}px) scale(${(0.86 + p.boardLift * 0.14).toFixed(3)})`;
+          const liftY = (1 - p.boardLift) * 14;
+          boardContainerRef.current.style.transform = `translateX(-50%) translateY(${liftY.toFixed(1)}px) scale(${(0.88 + p.boardLift * 0.12).toFixed(3)})`;
         } else {
           boardContainerRef.current.style.display = "none";
         }
@@ -211,11 +210,11 @@ export const StickmanCharacter = forwardRef<
         className="pointer-events-none absolute -top-20 left-1/2 w-56 -translate-x-1/2 rounded-md border-2 border-[#25221F] bg-[#FAF6EE] px-3 py-2 text-center font-hand-body text-sm leading-snug text-[#25221F] shadow-sm"
       />
 
-      {/* Raised Blackboard for Stack Explanations */}
+      {/* Front-held Blackboard gripped by both hands */}
       <div
         ref={boardContainerRef}
         style={{ display: "none" }}
-        className="pointer-events-none absolute -top-24 z-50 w-[228px] rounded-sm border-2 border-[#5D4B3B] bg-[#222622] px-3 py-2.5 text-[#F3EFE6] shadow-md"
+        className="pointer-events-none absolute top-[38px] left-1/2 z-50 w-[236px] rounded-sm border-2 border-[#25221F] bg-[#222622] px-3.5 py-2.5 text-center text-[#F3EFE6] shadow-md"
       >
         <div
           ref={boardTitleRef}
@@ -250,14 +249,13 @@ export const StickmanCharacter = forwardRef<
             <feDisplacementMap
               in="SourceGraphic"
               in2="noise"
-              scale="1.1"
+              scale="1.05"
               xChannelSelector="R"
               yChannelSelector="G"
             />
           </filter>
         </defs>
 
-        {/* Ground contact shadow */}
         <ellipse
           cx="40"
           cy="89"
@@ -271,7 +269,7 @@ export const StickmanCharacter = forwardRef<
           ref={bodyScaleRef}
           filter="url(#stickman-pencil)"
           stroke="#25221F"
-          strokeWidth="2.35"
+          strokeWidth="2.3"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
@@ -295,7 +293,7 @@ export const StickmanCharacter = forwardRef<
 
           {/* Torso + Upper Body */}
           <g ref={torsoRef}>
-            {/* Back Arm (Left) */}
+            {/* Left Arm */}
             <g ref={lUpperArmRef}>
               <path d="M40 37 Q39 44 40 51" />
               <g ref={lLowerArmRef}>
@@ -334,7 +332,7 @@ export const StickmanCharacter = forwardRef<
               </g>
             </g>
 
-            {/* Front Arm (Right) + Sword / Blue Pen */}
+            {/* Right Arm + Sword / Slim Blue Pen */}
             <g ref={rUpperArmRef}>
               <path d="M40 37 Q41 44 40 51" />
               <g ref={rLowerArmRef}>
@@ -366,34 +364,23 @@ export const StickmanCharacter = forwardRef<
                   />
                 </g>
 
-                {/* Stickman's dark-blue pen (#2866B2) */}
+                {/* Slim, naturally aligned dark-blue pen (#2866B2) held at hand tip (40, 63) */}
                 <g ref={penRef} style={{ display: "none" }}>
-                  {/* Pen body */}
                   <rect
-                    x="38.5"
-                    y="47"
-                    width="3"
-                    height="15"
-                    rx="1"
+                    x="39.2"
+                    y="61.5"
+                    width="1.8"
+                    height="9.5"
+                    rx="0.7"
                     fill="#1B4882"
                     stroke="#143662"
-                    strokeWidth="1.1"
+                    strokeWidth="0.75"
                   />
-                  {/* Pen clip */}
-                  <line
-                    x1="42"
-                    y1="50"
-                    x2="42"
-                    y2="56"
-                    stroke="#777168"
-                    strokeWidth="1"
-                  />
-                  {/* Blue ink nib */}
                   <polygon
-                    points="38.7,47 41.3,47 40,43.5"
+                    points="39.3,71 40.9,71 40.1,73.5"
                     fill="#2866B2"
                     stroke="#2866B2"
-                    strokeWidth="0.6"
+                    strokeWidth="0.4"
                   />
                 </g>
               </g>

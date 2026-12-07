@@ -5,9 +5,13 @@ import type { AnnotationPayload } from "./types";
 
 interface BluePenAnnotationsProps {
   annotation: AnnotationPayload | null;
+  writingActive: boolean;
 }
 
-export function BluePenAnnotations({ annotation }: BluePenAnnotationsProps) {
+export function BluePenAnnotations({
+  annotation,
+  writingActive,
+}: BluePenAnnotationsProps) {
   const [revealedCount, setRevealedCount] = useState(0);
   const [coords, setCoords] = useState<{ x: number; y: number } | null>(null);
 
@@ -24,7 +28,6 @@ export function BluePenAnnotations({ annotation }: BluePenAnnotationsProps) {
     const vh = window.innerHeight;
     const { left, right, top, bottom } = annotation.rect;
 
-    // Choose non-overlapping side: right -> left -> below -> above
     let x = right + 14;
     let y = Math.max(76, Math.min(vh - boxH - 16, top + 4));
 
@@ -42,8 +45,12 @@ export function BluePenAnnotations({ annotation }: BluePenAnnotationsProps) {
 
     setCoords({ x, y });
     setRevealedCount(0);
+  }, [annotation]);
 
-    // Progressive handwriting reveal
+  // Only start writing progressively once the stickman actually reaches the spot & starts writing!
+  useEffect(() => {
+    if (!annotation || !writingActive) return;
+
     const total = annotation.text.length;
     const timer = window.setInterval(() => {
       setRevealedCount((prev) => {
@@ -53,12 +60,12 @@ export function BluePenAnnotations({ annotation }: BluePenAnnotationsProps) {
         }
         return prev + 1;
       });
-    }, 24);
+    }, 28);
 
     return () => window.clearInterval(timer);
-  }, [annotation]);
+  }, [annotation, writingActive]);
 
-  if (!annotation || !coords) return null;
+  if (!annotation || !coords || !writingActive) return null;
 
   const visibleText = annotation.text.slice(0, revealedCount);
 

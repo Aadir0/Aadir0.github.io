@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { StickmanCharacter, type StickmanRigHandle } from "./StickmanCharacter";
 import type {
   CombatOutcome,
@@ -9,32 +9,21 @@ import type {
   StickmanJointPose,
 } from "./types";
 
-interface ImpactSpark {
-  id: number;
-  x: number;
-  y: number;
-}
-
-interface BloodDroplet {
-  id: number;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-}
-
 interface StickmanControllerProps {
   hasSword: boolean;
-  bloodFxEnabled: boolean;
   externalEvent: StickmanExternalEvent | null;
   onSlashAt?: (x: number, y: number, radius: number, dirX: number) => void;
   onCombatOutcome?: (outcome: CombatOutcome) => void;
+  onHpChange?: (stickmanHp: number, playerHp: number) => void;
+  onThrowStateChange?: (isThrowing: boolean) => void;
+  onWritingChange?: (isWriting: boolean) => void;
   onScreenShake?: () => void;
   onExitCombat?: () => void;
 }
 
 const LINE_SPACING = 32;
 const FEET_OFFSET = 88;
+export const MAX_DUEL_HP = 12;
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * Math.min(1, Math.max(0, t));
@@ -62,6 +51,11 @@ function pickWeightedAutonomous():
   return "run";
 }
 
+function getMiddleRuledLineDocY(): number {
+  const midViewY = window.scrollY + window.innerHeight * 0.52;
+  return Math.round(midViewY / LINE_SPACING) * LINE_SPACING;
+}
+
 function getVisibleRuledLines(): number[] {
   const scrollY = window.scrollY;
   const minDocY = scrollY + 96;
@@ -85,7 +79,7 @@ function getClimbablePlatforms(): Array<{
   const result: Array<{ docY: number; left: number; right: number }> = [];
   els.forEach((el) => {
     const r = el.getBoundingClientRect();
-    if (r.top > 72 && r.top < window.innerHeight - 80 && r.width > 40) {
+    if (r.top > 76 && r.top < window.innerHeight - 72 && r.width > 40) {
       result.push({
         docY: r.top + scrollY,
         left: Math.max(16, r.left),
@@ -111,7 +105,7 @@ function computeTargetPose(
   state: StickmanAnimState,
   t: number,
   vx: number,
-  vy: number,
+  _vy: number,
   swingAngle: number,
   fightSubPhase: FightSubPhase,
   isMovingHoriz: boolean
@@ -178,7 +172,7 @@ function computeTargetPose(
     case "climb": {
       const c = Math.sin(t * 9);
       return {
-        lean: 10,
+        lean: 8,
         scaleX: 0.98,
         scaleY: 1.02,
         headTilt: -10,
@@ -243,6 +237,27 @@ function computeTargetPose(
         swingArc: false,
       };
     }
+    case "lie":
+      return {
+        lean: 72,
+        scaleX: 1.06,
+        scaleY: 0.9,
+        headTilt: 16,
+        lUpperArm: 35,
+        lLowerArm: 10,
+        rUpperArm: -40,
+        rLowerArm: -15,
+        lUpperLeg: 18,
+        lLowerLeg: 14,
+        rUpperLeg: -8,
+        rLowerLeg: 18,
+        swordAngle: 0,
+        showSword: false,
+        showPen: false,
+        penAngle: 0,
+        showChalkboard: false,
+        swingArc: false,
+      };
     case "land":
       return {
         lean: 9,
@@ -535,18 +550,19 @@ function computeTargetPose(
       };
     }
     case "chalkboard":
+      // Front-facing pose gripping both sides of the board!
       return {
-        lean: -2,
+        lean: 0,
         scaleX: 1,
         scaleY: 1,
-        headTilt: -4,
-        lUpperArm: -110,
-        lLowerArm: -28,
-        rUpperArm: -105,
-        rLowerArm: -24,
-        lUpperLeg: -6,
+        headTilt: 0,
+        lUpperArm: 52,
+        lLowerArm: -48,
+        rUpperArm: -52,
+        rLowerArm: 48,
+        lUpperLeg: -8,
         lLowerLeg: 4,
-        rUpperLeg: 6,
+        rUpperLeg: 8,
         rLowerLeg: 4,
         swordAngle: 0,
         showSword: false,
@@ -556,7 +572,7 @@ function computeTargetPose(
         swingArc: false,
       };
     case "write": {
-      const scribble = Math.sin(t * 16) * 14;
+      const scribble = Math.sin(t * 18) * 14;
       return {
         lean: 10,
         scaleX: 1,
@@ -564,8 +580,8 @@ function computeTargetPose(
         headTilt: 6,
         lUpperArm: 16,
         lLowerArm: -18,
-        rUpperArm: -82 + scribble * 0.6,
-        rLowerArm: -24 + scribble,
+        rUpperArm: -74 + scribble * 0.5,
+        rLowerArm: -28 + scribble * 0.9,
         lUpperLeg: -8,
         lLowerLeg: 6,
         rUpperLeg: 8,
@@ -573,7 +589,7 @@ function computeTargetPose(
         swordAngle: 0,
         showSword: false,
         showPen: true,
-        penAngle: 18 + scribble * 0.5,
+        penAngle: -16 + scribble * 0.4,
         showChalkboard: false,
         swingArc: false,
       };
@@ -741,32 +757,37 @@ function computeTargetPose(
 
 export function StickmanController({
   hasSword,
-  bloodFxEnabled,
   externalEvent,
   onSlashAt,
   onCombatOutcome,
+  onHpChange,
+  onThrowStateChange,
+  onWritingChange,
   onScreenShake,
   onExitCombat,
 }: StickmanControllerProps) {
   const rigRef = useRef<StickmanRigHandle>(null);
-  const [sparks, setSparks] = useState<ImpactSpark[]>([]);
-  const [bloodDrops, setBloodDrops] = useState<BloodDroplet[]>([]);
+  const sparkRef = useRef<SVGSVGElement>(null);
 
   const hasSwordRef = useRef(hasSword);
   hasSwordRef.current = hasSword;
-  const bloodFxRef = useRef(bloodFxEnabled);
-  bloodFxRef.current = bloodFxEnabled;
   const onSlashAtRef = useRef(onSlashAt);
   onSlashAtRef.current = onSlashAt;
   const onCombatOutcomeRef = useRef(onCombatOutcome);
   onCombatOutcomeRef.current = onCombatOutcome;
+  const onHpChangeRef = useRef(onHpChange);
+  onHpChangeRef.current = onHpChange;
+  const onThrowChangeRef = useRef(onThrowStateChange);
+  onThrowChangeRef.current = onThrowStateChange;
+  const onWritingChangeRef = useRef(onWritingChange);
+  onWritingChangeRef.current = onWritingChange;
   const onScreenShakeRef = useRef(onScreenShake);
   onScreenShakeRef.current = onScreenShake;
 
   const simRef = useRef({
     x: 160,
     y: 300,
-    docY: 400, // document Y of the stickman's feet
+    docY: 400,
     vx: 0,
     vy: 0,
     angVel: 0,
@@ -781,6 +802,7 @@ export function StickmanController({
       | "none"
       | "roam"
       | "climb"
+      | "sitWord"
       | "cursor"
       | "interact"
       | "chalkboard"
@@ -799,22 +821,20 @@ export function StickmanController({
     cursorY: 200,
     cursorSpeed: 0,
     lastActiveTime: 0,
-    lastScrollY: 0,
     sprintDistance: 0,
     blinkTimer: 2.4,
     isBlinking: false,
-    // Combat state
     fightSubPhase: "stance" as FightSubPhase,
     fightTimer: 0,
     swordDrawn: false,
-    stickmanHp: 5,
-    playerHp: 5,
+    stickmanHp: MAX_DUEL_HP,
+    playerHp: MAX_DUEL_HP,
     outcome: "none" as CombatOutcome,
-    outcomeTimer: 0,
-    // Chalkboard & Pen
     chalkTitle: null as string | null,
     boardLift: 0,
     badgeTimer: 0,
+    sparkTimer: 0,
+    isWritingActive: false,
     pose: {
       x: 160,
       y: 300,
@@ -845,37 +865,19 @@ export function StickmanController({
     } as StickmanJointPose,
   });
 
-  const setBadge = (text: string | null, duration = 1.6) => {
+  const setBadge = (text: string | null, duration = 1.4) => {
     simRef.current.badgeTimer = text ? duration : 0;
     rigRef.current?.setBadge(text);
   };
 
-  const spawnSpark = (x: number, y: number) => {
-    const id = Date.now() + Math.random();
-    setSparks((prev) => [...prev.slice(-4), { id, x, y }]);
-    window.setTimeout(() => {
-      setSparks((prev) => prev.filter((s) => s.id !== id));
-    }, 300);
+  // Zero-re-render imperative combat spark
+  const showSpark = (x: number, y: number) => {
+    if (!sparkRef.current) return;
+    simRef.current.sparkTimer = 0.18;
+    sparkRef.current.style.display = "block";
+    sparkRef.current.style.transform = `translate3d(${(x - 18).toFixed(1)}px, ${(y - 18).toFixed(1)}px, 0) scale(1)`;
   };
 
-  const spawnBlood = (x: number, y: number, dirX: number) => {
-    if (!bloodFxRef.current) return;
-    const count = 4;
-    const drops: BloodDroplet[] = Array.from({ length: count }, (_, i) => ({
-      id: Date.now() + Math.random() + i,
-      x: x + (Math.random() - 0.5) * 10,
-      y: y + (Math.random() - 0.5) * 10,
-      vx: dirX * (30 + Math.random() * 65) + (Math.random() - 0.5) * 40,
-      vy: -(25 + Math.random() * 55),
-    }));
-    setBloodDrops((prev) => [...prev.slice(-10), ...drops]);
-    window.setTimeout(() => {
-      const ids = new Set(drops.map((d) => d.id));
-      setBloodDrops((prev) => prev.filter((d) => !ids.has(d.id)));
-    }, 450);
-  };
-
-  // Handle external UI events respecting priority
   useEffect(() => {
     if (!externalEvent) return;
     const sim = simRef.current;
@@ -890,6 +892,8 @@ export function StickmanController({
 
     if (externalEvent.type === "nav-click") {
       sim.chalkTitle = null;
+      sim.isWritingActive = false;
+      onWritingChangeRef.current?.(false);
       sim.targetX = clamp(
         (externalEvent.targetX ?? sim.x) - 40,
         16,
@@ -899,14 +903,16 @@ export function StickmanController({
       setBadge("on it!", 1.0);
     } else if (externalEvent.type === "inspect-tech") {
       sim.chalkTitle = externalEvent.label ?? null;
+      sim.isWritingActive = false;
+      onWritingChangeRef.current?.(false);
       rigRef.current?.setChalkboardContent(
         externalEvent.label ?? null,
         externalEvent.description ?? null
       );
       sim.targetX = clamp(
         (externalEvent.targetX ?? sim.x) - 40,
-        20,
-        window.innerWidth - 100
+        24,
+        window.innerWidth - 104
       );
       sim.targetMode = "chalkboard";
       sim.animState = "chalkboard";
@@ -914,17 +920,25 @@ export function StickmanController({
       sim.chalkTitle = null;
       sim.targetMode = "none";
       sim.animState = "idle";
-    } else if (externalEvent.type === "annotate-item" && externalEvent.annotation) {
+    } else if (
+      externalEvent.type === "annotate-item" &&
+      externalEvent.annotation
+    ) {
       const r = externalEvent.annotation.rect;
       const preferX =
-        r.right + 70 < window.innerWidth ? r.right - 20 : Math.max(16, r.left - 55);
+        r.right + 70 < window.innerWidth
+          ? r.right - 24
+          : Math.max(16, r.left - 55);
       sim.targetX = clamp(preferX, 16, window.innerWidth - 96);
-      const nearestLine =
+      sim.targetDocY =
         Math.round((r.top + window.scrollY + 56) / LINE_SPACING) * LINE_SPACING;
-      sim.targetDocY = nearestLine;
       sim.targetMode = "write";
-      setBadge("jotting...", 1.1);
+      sim.isWritingActive = false;
+      onWritingChangeRef.current?.(false);
+      setBadge("jotting...", 1.0);
     } else if (externalEvent.type === "clear-annotate") {
+      sim.isWritingActive = false;
+      onWritingChangeRef.current?.(false);
       if (sim.animState === "write") {
         sim.animState = "idle";
         sim.targetMode = "none";
@@ -949,25 +963,22 @@ export function StickmanController({
       sim.animState = "wave";
       sim.stateTimer = 2.0;
       setBadge("see ya!", 1.8);
-    } else if (externalEvent.type === "clear-inspect") {
-      sim.chalkTitle = null;
-      if (sim.animState === "chalkboard" || sim.animState === "write") {
-        sim.animState = "idle";
-      }
     }
   }, [externalEvent]);
 
-  // Sword pickup / sheath lifecycle
   useEffect(() => {
     const sim = simRef.current;
     if (hasSword) {
       sim.swordDrawn = true;
-      sim.stickmanHp = 5;
-      sim.playerHp = 5;
+      sim.stickmanHp = MAX_DUEL_HP;
+      sim.playerHp = MAX_DUEL_HP;
+      onHpChangeRef.current?.(MAX_DUEL_HP, MAX_DUEL_HP);
       sim.outcome = "none";
       sim.fightSubPhase = "stance";
       sim.fightTimer = 0.25;
       sim.chalkTitle = null;
+      sim.isWritingActive = false;
+      onWritingChangeRef.current?.(false);
       rigRef.current?.setSpeechBubble(null);
       sim.animState = "drawSword";
       sim.stateTimer = 0.45;
@@ -982,65 +993,62 @@ export function StickmanController({
     }
   }, [hasSword]);
 
-  // Main physics, platforming, scrolling & AI loop
   useEffect(() => {
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
     const sim = simRef.current;
 
-    const snapToNearestVisibleLine = () => {
-      const lines = getVisibleRuledLines();
-      const targetDocY =
-        lines[Math.floor(lines.length * 0.72)] ??
-        Math.round((window.scrollY + window.innerHeight * 0.72) / LINE_SPACING) *
-          LINE_SPACING;
-      sim.docY = targetDocY;
+    const snapToMiddleLine = () => {
+      sim.docY = getMiddleRuledLineDocY();
       sim.y = sim.docY - window.scrollY - FEET_OFFSET;
       sim.isGrounded = true;
     };
 
-    snapToNearestVisibleLine();
+    snapToMiddleLine();
     sim.x = clamp(window.innerWidth * 0.78, 24, window.innerWidth - 104);
-    sim.lastScrollY = window.scrollY;
     sim.lastActiveTime = performance.now() / 1000;
+
+    let lastScrollY = window.scrollY;
+    let scrollStopTimer: number | null = null;
+    let scrollBurstDelta = 0;
 
     const handleResize = () => {
       sim.x = clamp(sim.x, 12, Math.max(20, window.innerWidth - 92));
       if (sim.isGrounded) {
         const viewY = sim.docY - window.scrollY - FEET_OFFSET;
         if (viewY < 50 || viewY > window.innerHeight - 94) {
-          snapToNearestVisibleLine();
+          snapToMiddleLine();
         }
       }
     };
 
+    // Jump to middle page ruled line AFTER user stops scrolling fast!
     const handleScroll = () => {
-      if (sim.isDragging || sim.isHanging || sim.outcome !== "none") {
-        sim.lastScrollY = window.scrollY;
-        return;
-      }
-      sim.lastScrollY = window.scrollY;
-      const viewFeetY = sim.docY - window.scrollY;
+      const currScrollY = window.scrollY;
+      scrollBurstDelta += Math.abs(currScrollY - lastScrollY);
+      lastScrollY = currScrollY;
 
-      // If current ruled line scrolled near/out of viewport, jump to a new visible ruled line!
-      if (
-        sim.isGrounded &&
-        (viewFeetY < 105 || viewFeetY > window.innerHeight - 28)
-      ) {
-        const lines = getVisibleRuledLines();
-        if (lines.length > 0) {
-          const goingDown = viewFeetY < 105;
-          const pickIdx = goingDown
-            ? Math.min(lines.length - 1, Math.floor(lines.length * 0.35))
-            : Math.max(0, Math.floor(lines.length * 0.65));
-          sim.docY = lines[pickIdx];
+      if (sim.isDragging || sim.isHanging || sim.outcome !== "none") return;
+
+      if (scrollStopTimer) window.clearTimeout(scrollStopTimer);
+      scrollStopTimer = window.setTimeout(() => {
+        const viewFeetY = sim.docY - window.scrollY;
+        const offScreen =
+          viewFeetY < 100 || viewFeetY > window.innerHeight - 24;
+        const fastScroll = scrollBurstDelta > 160;
+        scrollBurstDelta = 0;
+
+        if ((offScreen || fastScroll) && sim.isGrounded) {
+          const middleDocY = getMiddleRuledLineDocY();
+          const goingDown = middleDocY > sim.docY;
+          sim.targetDocY = middleDocY;
           sim.isGrounded = false;
-          sim.vy = goingDown ? -240 : -140;
+          sim.vy = goingDown ? -260 : -420;
           sim.animState = "jump";
-          setBadge("hop!", 0.7);
+          setBadge("whew!", 0.7);
         }
-      }
+      }, 130);
     };
 
     const handlePointerMove = (e: PointerEvent) => {
@@ -1050,14 +1058,12 @@ export function StickmanController({
       sim.cursorSpeed = Math.abs(dx);
       sim.lastActiveTime = performance.now() / 1000;
 
-      // Cursor sword slashing destructible letters & hitting stickman
       if (
         hasSwordRef.current &&
         sim.outcome === "none" &&
-        sim.cursorSpeed > 22
+        sim.cursorSpeed > 18
       ) {
-        const dirX = dx >= 0 ? 1 : -1;
-        onSlashAtRef.current?.(e.clientX, e.clientY, 56, dirX);
+        onSlashAtRef.current?.(e.clientX, e.clientY, 85, dx >= 0 ? 1 : -1);
       }
 
       if (sim.isDragging) {
@@ -1088,8 +1094,9 @@ export function StickmanController({
       sim.isGrounded = false;
 
       const speed = Math.hypot(sim.vx, sim.vy);
-      if (speed > 140) {
+      if (speed > 130) {
         sim.isThrown = true;
+        onThrowChangeRef.current?.(true);
         sim.animState = "throw";
         sim.vy = clamp(-Math.abs(sim.vx) * 0.35 - 120, -680, -80);
         sim.angVel = clamp(sim.vx * 0.85, -460, 460);
@@ -1100,35 +1107,36 @@ export function StickmanController({
       }
     };
 
-    // Player sword click attack in combat
     const handlePointerDown = (e: PointerEvent) => {
       if (!hasSwordRef.current || sim.outcome !== "none") return;
       const target = e.target as HTMLElement | null;
       if (target?.closest("[data-stickman-ignore]")) return;
 
       const dirX = e.clientX >= sim.x + 40 ? 1 : -1;
-      onSlashAtRef.current?.(e.clientX, e.clientY, 68, dirX);
+      onSlashAtRef.current?.(e.clientX, e.clientY, 92, dirX);
 
-      const dist = Math.hypot(e.clientX - (sim.x + 40), e.clientY - (sim.y + 44));
-      if (dist < 95 && sim.animState !== "drawSword") {
+      const dist = Math.hypot(
+        e.clientX - (sim.x + 40),
+        e.clientY - (sim.y + 44)
+      );
+      if (dist < 105 && sim.animState !== "drawSword") {
         if (sim.fightSubPhase === "block") {
-          spawnSpark(sim.x + 40 + sim.facing * 18, sim.y + 38);
-          setBadge("clang!", 0.7);
+          showSpark(sim.x + 40 + sim.facing * 18, sim.y + 38);
+          setBadge("clang!", 0.6);
         } else {
-          sim.stickmanHp -= 1;
+          sim.stickmanHp = Math.max(0, sim.stickmanHp - 1);
+          onHpChangeRef.current?.(sim.stickmanHp, sim.playerHp);
           sim.fightSubPhase = "recoil";
-          sim.fightTimer = 0.35;
+          sim.fightTimer = 0.32;
           sim.vx = -dirX * 190;
           sim.vy = -170;
           sim.isGrounded = false;
-          spawnSpark(sim.x + 40, sim.y + 42);
-          spawnBlood(sim.x + 40, sim.y + 42, -dirX);
+          showSpark(sim.x + 40, sim.y + 42);
           onScreenShakeRef.current?.();
 
           if (sim.stickmanHp <= 0) {
             sim.outcome = "user-won";
             sim.animState = "defeat";
-            sim.outcomeTimer = 4.6;
             rigRef.current?.setSpeechBubble(
               "You're really enjoying defeating the weak, aren't you?"
             );
@@ -1145,7 +1153,12 @@ export function StickmanController({
       if (!interactive) return;
 
       sim.lastActiveTime = performance.now() / 1000;
-      if (hasSwordRef.current || sim.isDragging || sim.isHanging || sim.outcome !== "none") {
+      if (
+        hasSwordRef.current ||
+        sim.isDragging ||
+        sim.isHanging ||
+        sim.outcome !== "none"
+      ) {
         return;
       }
 
@@ -1187,13 +1200,20 @@ export function StickmanController({
         if (sim.badgeTimer <= 0) rigRef.current?.setBadge(null);
       }
 
+      if (sim.sparkTimer > 0) {
+        sim.sparkTimer -= dt;
+        if (sim.sparkTimer <= 0 && sparkRef.current) {
+          sparkRef.current.style.display = "none";
+        }
+      }
+
       sim.blinkTimer -= dt;
       if (sim.blinkTimer <= 0) {
         sim.isBlinking = !sim.isBlinking;
         sim.blinkTimer = sim.isBlinking ? 0.13 : 2.2 + Math.random() * 2.5;
       }
 
-      // 1. Victory / Defeat outcome sequence (highest priority)
+      // 1. Victory / Defeat
       if (sim.outcome !== "none") {
         if (!sim.isGrounded) {
           sim.vy += 1200 * dt;
@@ -1227,8 +1247,7 @@ export function StickmanController({
         }
         sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-10 * dt));
       } else if (!sim.isGrounded) {
-        // 3. Airborne physics (Jumping / Falling / Thrown) with ruled-line collision
-        const prevFeetDocY = sim.y + FEET_OFFSET + scrollY;
+        // 3. Airborne physics (Throwing -> fall all the way & lie down; Jumping -> target line)
         sim.vy += 1280 * dt;
         sim.x = clamp(
           sim.x + sim.vx * dt,
@@ -1241,36 +1260,40 @@ export function StickmanController({
         if (sim.isThrown) {
           sim.bodyRotation += sim.angVel * dt;
           sim.angVel *= Math.pow(0.65, dt);
+          // Scramble any letters the thrown stickman collides with!
+          onSlashAtRef.current?.(
+            sim.x + 40,
+            sim.y + 44,
+            66,
+            sim.vx >= 0 ? 1 : -1
+          );
         } else {
           sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-10 * dt));
         }
 
-        const nextFeetDocY = sim.y + FEET_OFFSET + scrollY;
-
-        // Check ruled-line landing when descending
+        const maxFloorView = window.innerHeight - 98;
         let landedDocY: number | null = null;
+
         if (sim.vy > 0) {
-          // Ruled lines at multiples of LINE_SPACING
-          const kPrev = Math.floor(prevFeetDocY / LINE_SPACING);
-          const kNext = Math.floor(nextFeetDocY / LINE_SPACING);
-          if (kNext > kPrev) {
-            const candidateDocY = kNext * LINE_SPACING;
-            const candidateViewY = candidateDocY - scrollY - FEET_OFFSET;
-            if (
-              candidateViewY >= 64 &&
-              candidateViewY <= window.innerHeight - 92 &&
-              (!sim.targetDocY || candidateDocY >= sim.targetDocY - 4)
-            ) {
-              landedDocY = candidateDocY;
+          if (sim.isThrown) {
+            // When thrown, fall naturally all the way to the lower floor (don't snap to every line!)
+            if (sim.y >= maxFloorView) {
+              const lines = getVisibleRuledLines();
+              landedDocY =
+                lines[lines.length - 1] ??
+                Math.round((maxFloorView + FEET_OFFSET + scrollY) / LINE_SPACING) *
+                  LINE_SPACING;
             }
-          }
-          // Floor clamp so he never falls off bottom of viewport
-          const maxFloorView = window.innerHeight - 96;
-          if (sim.y >= maxFloorView) {
+          } else if (sim.targetDocY !== null) {
+            const currFeetDocY = sim.y + FEET_OFFSET + scrollY;
+            if (currFeetDocY >= sim.targetDocY) {
+              landedDocY = sim.targetDocY;
+            }
+          } else if (sim.y >= maxFloorView) {
             const lines = getVisibleRuledLines();
             landedDocY =
               lines[lines.length - 1] ??
-              Math.floor((maxFloorView + FEET_OFFSET + scrollY) / LINE_SPACING) *
+              Math.round((maxFloorView + FEET_OFFSET + scrollY) / LINE_SPACING) *
                 LINE_SPACING;
           }
         }
@@ -1278,6 +1301,7 @@ export function StickmanController({
         if (landedDocY !== null) {
           sim.docY = landedDocY;
           sim.y = sim.docY - scrollY - FEET_OFFSET;
+          const wasThrown = sim.isThrown;
           const impact = sim.vy;
           sim.vy = 0;
           sim.vx = 0;
@@ -1286,7 +1310,13 @@ export function StickmanController({
           sim.isGrounded = true;
           sim.isThrown = false;
           sim.targetDocY = null;
-          if (impact > 240) {
+
+          if (wasThrown) {
+            onThrowChangeRef.current?.(false);
+            sim.animState = "lie";
+            sim.stateTimer = 0.65;
+            setBadge("oof!", 0.8);
+          } else if (impact > 240) {
             sim.animState = "land";
             sim.stateTimer = 0.24;
           } else {
@@ -1300,7 +1330,7 @@ export function StickmanController({
             : "fall";
         }
       } else if (hasSwordRef.current) {
-        // 4. Mobile Sword Combat on Ruled Lines
+        // 4. Mobile Sword Combat (12 HP duel, zero React re-renders)
         sim.y = sim.docY - scrollY - FEET_OFFSET;
         sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-12 * dt));
 
@@ -1314,7 +1344,6 @@ export function StickmanController({
           const dist = Math.hypot(dx, dy);
           sim.facing = dx >= 0 ? 1 : -1;
 
-          // Keep moving toward/around cursor during combat!
           if (dist > 82 && sim.fightSubPhase !== "recoil" && !reducedMotion) {
             const moveSpeed = sim.fightSubPhase === "dodge" ? -210 : 195;
             sim.x = clamp(
@@ -1330,14 +1359,12 @@ export function StickmanController({
             );
           }
 
-          // Jump up to reach high cursor sword
           if (dy < -110 && sim.isGrounded && Math.random() < 0.03) {
             sim.vy = -420;
             sim.isGrounded = false;
             sim.vx = sim.facing * 140;
           }
 
-          // Combat phase machine (prep -> accel -> impact -> followThrough -> recovery)
           sim.fightTimer -= dt;
           if (sim.fightTimer <= 0) {
             if (sim.fightSubPhase === "prep") {
@@ -1348,13 +1375,12 @@ export function StickmanController({
               sim.fightTimer = 0.08;
               const hitX = sim.x + 40 + sim.facing * 32;
               const hitY = sim.y + 42;
-              spawnSpark(hitX, hitY);
-              onSlashAtRef.current?.(hitX, hitY, 72, sim.facing);
+              showSpark(hitX, hitY);
+              onSlashAtRef.current?.(hitX, hitY, 90, sim.facing);
 
-              // Check hit on player cursor sword
               if (Math.hypot(sim.cursorX - hitX, sim.cursorY - hitY) < 76) {
-                sim.playerHp -= 1;
-                spawnBlood(sim.cursorX, sim.cursorY, sim.facing);
+                sim.playerHp = Math.max(0, sim.playerHp - 1);
+                onHpChangeRef.current?.(sim.stickmanHp, sim.playerHp);
                 onScreenShakeRef.current?.();
                 if (sim.playerHp <= 0) {
                   sim.outcome = "stickman-won";
@@ -1375,7 +1401,7 @@ export function StickmanController({
               if (Math.random() < 0.5) {
                 sim.fightSubPhase = "block";
                 sim.fightTimer = 0.34;
-                spawnSpark(sim.x + 40 + sim.facing * 18, sim.y + 38);
+                showSpark(sim.x + 40 + sim.facing * 18, sim.y + 38);
               } else {
                 sim.fightSubPhase = "dodge";
                 sim.fightTimer = 0.32;
@@ -1393,24 +1419,23 @@ export function StickmanController({
           }
         }
       } else {
-        // 5. Grounded on Ruled Line / Climbable Heading
+        // 5. Grounded Movement & Interactions
         sim.y = sim.docY - scrollY - FEET_OFFSET;
         sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-12 * dt));
 
-        // Smoothly animate blackboard lift
         const boardTarget = sim.chalkTitle ? 1 : 0;
         sim.boardLift = lerp(sim.boardLift, boardTarget, 1 - Math.exp(-10 * dt));
 
         if (sim.chalkTitle) {
           sim.animState = "chalkboard";
+          sim.facing = 1; // Always face front while holding the board!
           if (sim.targetX !== null) {
             const dx = sim.targetX - sim.x;
             if (Math.abs(dx) > 12) {
-              sim.facing = dx >= 0 ? 1 : -1;
               sim.x = clamp(
-                sim.x + sim.facing * 170 * dt,
-                12,
-                window.innerWidth - 92
+                sim.x + (dx >= 0 ? 1 : -1) * 170 * dt,
+                24,
+                window.innerWidth - 104
               );
             } else {
               sim.targetX = null;
@@ -1419,6 +1444,10 @@ export function StickmanController({
         } else if (sim.stateTimer > 0) {
           sim.stateTimer -= dt;
           if (sim.stateTimer <= 0) {
+            if (sim.isWritingActive) {
+              sim.isWritingActive = false;
+              onWritingChangeRef.current?.(false);
+            }
             sim.animState = "idle";
           }
         } else if (sim.targetX !== null) {
@@ -1430,7 +1459,16 @@ export function StickmanController({
               sim.stateTimer = 0.5;
             } else if (sim.targetMode === "write") {
               sim.animState = "write";
-              sim.stateTimer = 2.6;
+              sim.stateTimer = 2.8;
+              sim.isWritingActive = true;
+              onWritingChangeRef.current?.(true);
+            } else if (sim.targetMode === "sitWord") {
+              if (sim.targetDocY) {
+                sim.docY = sim.targetDocY;
+                sim.y = sim.docY - scrollY - FEET_OFFSET;
+              }
+              sim.animState = "sit";
+              sim.stateTimer = 2.8;
             } else if (sim.targetMode === "climb") {
               sim.animState = "climb";
               sim.stateTimer = 0.55;
@@ -1447,7 +1485,7 @@ export function StickmanController({
             const run =
               sim.targetMode === "interact" ||
               (sim.targetMode === "cursor" && Math.abs(dx) > 200);
-            const speed = run && !reducedMotion ? 220 : 98;
+            const speed = run && !reducedMotion ? 210 : 96;
             sim.facing = dx > 0 ? 1 : -1;
             sim.x = clamp(
               sim.x + sim.facing * speed * dt,
@@ -1492,9 +1530,23 @@ export function StickmanController({
                 sim.targetMode = "roam";
                 sim.aiNextSwitch = 3.2 + Math.random() * 2.2;
               } else if (choice === "sit") {
-                sim.animState = "sit";
-                sim.stateTimer = 2.6;
-                sim.aiNextSwitch = 3.4;
+                // Sit on a real heading/word rather than empty air!
+                const platforms = getClimbablePlatforms();
+                if (platforms.length > 0) {
+                  const p =
+                    platforms[Math.floor(Math.random() * platforms.length)];
+                  sim.targetX = clamp(
+                    p.left + Math.random() * Math.max(20, p.right - p.left),
+                    16,
+                    window.innerWidth - 96
+                  );
+                  sim.targetDocY = p.docY;
+                  sim.targetMode = "sitWord";
+                } else {
+                  sim.animState = "sit";
+                  sim.stateTimer = 2.6;
+                }
+                sim.aiNextSwitch = 3.6;
               } else if (choice === "look") {
                 sim.animState = "look";
                 sim.stateTimer = 2.0;
@@ -1517,18 +1569,18 @@ export function StickmanController({
                 }
                 sim.aiNextSwitch = 3.8;
               } else if (choice === "jump") {
-                const lines = getVisibleRuledLines();
-                if (lines.length > 2) {
-                  const delta = Math.random() < 0.5 ? -2 : 2;
-                  sim.targetDocY = sim.docY + delta * LINE_SPACING;
-                }
+                const delta = Math.random() < 0.5 ? -2 : 2;
+                sim.targetDocY = clamp(
+                  sim.docY + delta * LINE_SPACING,
+                  window.scrollY + 110,
+                  window.scrollY + window.innerHeight - 28
+                );
                 sim.vy = -340;
                 sim.vx = (Math.random() < 0.5 ? -1 : 1) * 90;
                 sim.isGrounded = false;
                 sim.animState = "jump";
                 sim.aiNextSwitch = 2.8;
               } else {
-                // 5% occasional run
                 sim.targetX = clamp(
                   sim.cursorX - 40,
                   16,
@@ -1553,7 +1605,6 @@ export function StickmanController({
         }
       }
 
-      // Compute & blend joint poses
       const isMovingHoriz =
         hasSwordRef.current &&
         sim.outcome === "none" &&
@@ -1614,6 +1665,7 @@ export function StickmanController({
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      if (scrollStopTimer) window.clearTimeout(scrollStopTimer);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("pointermove", handlePointerMove);
@@ -1650,36 +1702,21 @@ export function StickmanController({
         onPointerDown={handleStickmanPointerDown}
       />
 
-      {sparks.map((s) => (
-        <svg
-          key={s.id}
-          viewBox="0 0 36 36"
-          className="pointer-events-none fixed z-50 h-9 w-9 animate-ping"
-          style={{ left: s.x - 18, top: s.y - 18 }}
-          fill="none"
-        >
-          <path
-            d="M18 3 L20 12 L30 8 L23 16 L33 20 L22 22 L27 31 L18 24 L11 32 L14 22 L4 19 L14 15 L8 7 L16 12 Z"
-            stroke="#D97736"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-        </svg>
-      ))}
-
-      {bloodDrops.map((d) => (
-        <span
-          key={d.id}
-          aria-hidden="true"
-          className="pointer-events-none fixed z-50 h-2 w-2 rounded-full bg-[#C92A2A] transition-transform duration-300"
-          style={{
-            left: d.x,
-            top: d.y,
-            transform: `translate(${d.vx * 0.35}px, ${d.vy * -0.45 + 18}px) scale(0.75)`,
-            opacity: 0.85,
-          }}
+      {/* Single zero-re-render imperative spark SVG */}
+      <svg
+        ref={sparkRef}
+        viewBox="0 0 36 36"
+        style={{ display: "none" }}
+        className="pointer-events-none fixed top-0 left-0 z-50 h-9 w-9"
+        fill="none"
+      >
+        <path
+          d="M18 3 L20 12 L30 8 L23 16 L33 20 L22 22 L27 31 L18 24 L11 32 L14 22 L4 19 L14 15 L8 7 L16 12 Z"
+          stroke="#D97736"
+          strokeWidth="2"
+          strokeLinejoin="round"
         />
-      ))}
+      </svg>
     </>
   );
 }

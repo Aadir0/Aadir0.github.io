@@ -16,7 +16,7 @@ import { NotebookStack } from "./NotebookStack";
 import { NotebookProjects } from "./NotebookProjects";
 import { NotebookContributions } from "./NotebookContributions";
 import { NotebookContact } from "./NotebookContact";
-import { StickmanController } from "./StickmanController";
+import { MAX_DUEL_HP, StickmanController } from "./StickmanController";
 import { SwordEasterEgg } from "./SwordEasterEgg";
 import {
   DestructibleNotebookLayer,
@@ -51,14 +51,17 @@ export function StickmanMode({
   const [reposLoading, setReposLoading] = useState(true);
   const [localProjectId, setLocalProjectId] = useState(MODERN_GAMES[0].id);
   const [hasSword, setHasSword] = useState(false);
-  const [bloodFxEnabled, setBloodFxEnabled] = useState(true);
+  const [isThrowing, setIsThrowing] = useState(false);
   const [combatOutcome, setCombatOutcome] = useState<CombatOutcome>("none");
   const [restoreCountdown, setRestoreCountdown] = useState<number | null>(null);
-  const [shaking, setShaking] = useState(false);
+  const [stickmanHp, setStickmanHp] = useState(MAX_DUEL_HP);
+  const [playerHp, setPlayerHp] = useState(MAX_DUEL_HP);
   const [annotation, setAnnotation] = useState<AnnotationPayload | null>(null);
+  const [writingActive, setWritingActive] = useState(false);
   const [stickmanEvent, setStickmanEvent] =
     useState<StickmanExternalEvent | null>(null);
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const destructibleRef = useRef<DestructibleNotebookHandle>(null);
 
   const selectedProjectId = controlledProjectId ?? localProjectId;
@@ -117,14 +120,23 @@ export function StickmanMode({
     return () => observer.disconnect();
   }, [onSectionChange]);
 
-  // Hide floating blue-pen annotation on scroll so it never overlaps content
   useEffect(() => {
     const onScroll = () => {
       setAnnotation(null);
+      setWritingActive(false);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Automatically restore letters smoothly when thrown stickman lands
+  useEffect(() => {
+    if (isThrowing || hasSword || combatOutcome !== "none") return;
+    const timer = window.setTimeout(() => {
+      destructibleRef.current?.restoreAll();
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [isThrowing, hasSword, combatOutcome]);
 
   // Handle Victory (10s countdown) & Defeat (4.5s beat) notebook restoration
   useEffect(() => {
@@ -177,6 +189,7 @@ export function StickmanMode({
     setActiveSection(id);
     onSectionChange?.(id);
     setAnnotation(null);
+    setWritingActive(false);
     const el = document.getElementById(`notebook-${id}`);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     const rect = e.currentTarget.getBoundingClientRect();
@@ -199,15 +212,20 @@ export function StickmanMode({
     }
   }, []);
 
+  // Zero-re-render imperative screen shake
   const handleTriggerShake = useCallback(() => {
-    setShaking(true);
-    window.setTimeout(() => setShaking(false), 160);
+    if (!rootRef.current) return;
+    rootRef.current.style.transform = "translate3d(2px, -2px, 0)";
+    window.setTimeout(() => {
+      if (rootRef.current) rootRef.current.style.transform = "";
+    }, 90);
   }, []);
 
   const handleAnnotate = useCallback(
     (payload: AnnotationPayload) => {
       if (hasSword) return;
       setAnnotation(payload);
+      setWritingActive(false);
       setStickmanEvent({
         type: "annotate-item",
         annotation: payload,
@@ -218,14 +236,23 @@ export function StickmanMode({
 
   const handleClearAnnotate = useCallback(() => {
     setAnnotation(null);
+    setWritingActive(false);
     setStickmanEvent({ type: "clear-annotate" });
   }, []);
 
+  const handleHpChange = useCallback((sHp: number, pHp: number) => {
+    setStickmanHp(sHp);
+    setPlayerHp(pHp);
+  }, []);
+
+  const hideCursorForDuel = hasSword && combatOutcome === "none";
+
   return (
     <div
+      ref={rootRef}
       className={`stickman-mode-root ruled-paper-bg relative min-h-screen text-[#25221F] transition-transform duration-75 ${
-        hasSword ? "cursor-none" : ""
-      } ${shaking ? "translate-x-0.5 -translate-y-0.5" : ""}`}
+        hideCursorForDuel ? "cursor-none" : ""
+      }`}
     >
       <div
         aria-hidden="true"
@@ -246,6 +273,7 @@ export function StickmanMode({
         <NotebookStack
           onInspectTech={(label, description, targetX) => {
             setAnnotation(null);
+            setWritingActive(false);
             setStickmanEvent({
               type: "inspect-tech",
               label,
@@ -281,16 +309,25 @@ export function StickmanMode({
         />
       </main>
 
-      <DestructibleNotebookLayer ref={destructibleRef} active={hasSword} />
+      <DestructibleNotebookLayer
+        ref={destructibleRef}
+        active={hasSword || isThrowing}
+      />
 
-      <BluePenAnnotations annotation={annotation} />
+      <BluePenAnnotations
+        annotation={annotation}
+        writingActive={writingActive}
+      />
 
       <SwordEasterEgg
         pickedUp={hasSword}
         onPickupChange={(picked) => {
           if (picked) {
             setAnnotation(null);
+            setWritingActive(false);
             setCombatOutcome("none");
+            setStickmanHp(MAX_DUEL_HP);
+            setPlayerHp(MAX_DUEL_HP);
             setHasSword(true);
           } else {
             handleExitCombat();
@@ -298,18 +335,21 @@ export function StickmanMode({
         }}
         outcome={combatOutcome}
         restoreCountdown={restoreCountdown}
-        bloodFxEnabled={bloodFxEnabled}
-        onToggleBloodFx={() => setBloodFxEnabled((v) => !v)}
+        stickmanHp={stickmanHp}
+        playerHp={playerHp}
+        maxHp={MAX_DUEL_HP}
       />
 
       <StickmanController
         hasSword={hasSword}
-        bloodFxEnabled={bloodFxEnabled}
         externalEvent={stickmanEvent}
         onSlashAt={(x, y, radius, dirX) =>
           destructibleRef.current?.slashAt(x, y, radius, dirX)
         }
         onCombatOutcome={(o) => setCombatOutcome(o)}
+        onHpChange={handleHpChange}
+        onThrowStateChange={setIsThrowing}
+        onWritingChange={setWritingActive}
         onScreenShake={handleTriggerShake}
         onExitCombat={handleExitCombat}
       />

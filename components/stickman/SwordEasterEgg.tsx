@@ -8,8 +8,9 @@ interface SwordEasterEggProps {
   onPickupChange: (picked: boolean) => void;
   outcome: CombatOutcome;
   restoreCountdown: number | null;
-  bloodFxEnabled: boolean;
-  onToggleBloodFx: () => void;
+  stickmanHp: number;
+  playerHp: number;
+  maxHp: number;
 }
 
 export function SwordEasterEgg({
@@ -17,8 +18,9 @@ export function SwordEasterEgg({
   onPickupChange,
   outcome,
   restoreCountdown,
-  bloodFxEnabled,
-  onToggleBloodFx,
+  stickmanHp,
+  playerHp,
+  maxHp,
 }: SwordEasterEggProps) {
   const [hovered, setHovered] = useState(false);
   const cursorSwordRef = useRef<HTMLDivElement>(null);
@@ -56,17 +58,16 @@ export function SwordEasterEgg({
     };
   }, [pickedUp, outcome]);
 
-  // Knocked-away animation when stickman wins
   useEffect(() => {
     if (outcome !== "stickman-won" || !cursorSwordRef.current) return;
-    cursorSwordRef.current.style.transition = "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease";
+    cursorSwordRef.current.style.transition =
+      "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease";
     cursorSwordRef.current.style.transform = `translate3d(${window.innerWidth * 0.65}px, ${window.innerHeight + 60}px, 0) rotate(540deg)`;
     cursorSwordRef.current.style.opacity = "0";
   }, [outcome]);
 
   return (
     <>
-      {/* Hidden sword tucked behind a subtle crumpled-paper doodle near bottom-left */}
       {!pickedUp && (
         <div
           data-stickman-ignore
@@ -143,47 +144,48 @@ export function SwordEasterEgg({
         </div>
       )}
 
-      {/* Cursor-attached sword & combat controls */}
       {pickedUp && (
         <>
-          <div
-            ref={cursorSwordRef}
-            className="pointer-events-none fixed top-0 left-0 z-50 h-9 w-9 origin-bottom-left transition-transform duration-75"
-            style={{
-              transform: "translate3d(-100px, -100px, 0) rotate(-35deg)",
-            }}
-          >
-            <svg viewBox="0 0 36 36" className="h-full w-full" fill="none">
-              <path
-                d="M18 3 L21.5 9 L19.5 25 L16.5 25 L14.5 9 Z"
-                fill="#F3EFE6"
-                stroke="#25221F"
-                strokeWidth="1.8"
-              />
-              <line
-                x1="12"
-                y1="25"
-                x2="24"
-                y2="25"
-                stroke="#D97736"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              />
-              <line
-                x1="18"
-                y1="25"
-                x2="18"
-                y2="33"
-                stroke="#25221F"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
+          {outcome === "none" && (
+            <div
+              ref={cursorSwordRef}
+              className="pointer-events-none fixed top-0 left-0 z-50 h-9 w-9 origin-bottom-left transition-transform duration-75"
+              style={{
+                transform: "translate3d(-100px, -100px, 0) rotate(-35deg)",
+              }}
+            >
+              <svg viewBox="0 0 36 36" className="h-full w-full" fill="none">
+                <path
+                  d="M18 3 L21.5 9 L19.5 25 L16.5 25 L14.5 9 Z"
+                  fill="#F3EFE6"
+                  stroke="#25221F"
+                  strokeWidth="1.8"
+                />
+                <line
+                  x1="12"
+                  y1="25"
+                  x2="24"
+                  y2="25"
+                  stroke="#D97736"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                />
+                <line
+                  x1="18"
+                  y1="25"
+                  x2="18"
+                  y2="33"
+                  stroke="#25221F"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+          )}
 
           <div
             data-stickman-ignore
-            className="fixed bottom-4 left-4 z-40 flex flex-wrap items-center gap-2"
+            className="fixed bottom-4 left-4 z-40 flex flex-wrap items-center gap-2.5"
           >
             <button
               type="button"
@@ -196,18 +198,15 @@ export function SwordEasterEgg({
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={onToggleBloodFx}
-              aria-pressed={bloodFxEnabled}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-hand-body text-sm transition-colors cursor-pointer ${
-                bloodFxEnabled
-                  ? "border-[#C92A2A]/45 bg-[#C92A2A]/10 text-[#9B1C1C]"
-                  : "border-[#25221F]/30 bg-[#F3EFE6]/95 text-[#777168]"
-              }`}
-            >
-              <span>Blood FX: {bloodFxEnabled ? "ON" : "OFF"}</span>
-            </button>
+            <div className="flex items-center gap-3 rounded-full border border-[#25221F]/25 bg-[#FAF6EE]/95 px-3 py-1 font-hand-body text-xs text-[#25221F]">
+              <span>
+                You: {Math.max(0, playerHp)}/{maxHp}
+              </span>
+              <span className="text-[#D8D2C7]">|</span>
+              <span>
+                Stickman: {Math.max(0, stickmanHp)}/{maxHp}
+              </span>
+            </div>
 
             {restoreCountdown !== null && (
               <span className="rounded-full border border-[#25221F]/25 bg-[#FAF6EE] px-3 py-1 font-hand-body text-xs text-[#777168]">

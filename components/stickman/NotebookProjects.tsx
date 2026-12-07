@@ -170,12 +170,10 @@ export function NotebookProjects({
   const allEntries = [...games, ...projects];
 
   const toggleDetails = (id: string) => {
+    const nextOpen = !expandedIds[id];
     onSelectProject(id);
-    setExpandedIds((prev) => {
-      const nextOpen = !prev[id];
-      if (nextOpen) onOpenDetails?.();
-      return { ...prev, [id]: nextOpen };
-    });
+    setExpandedIds((prev) => ({ ...prev, [id]: nextOpen }));
+    if (nextOpen) onOpenDetails?.();
   };
 
   const handleArticleEnter = (

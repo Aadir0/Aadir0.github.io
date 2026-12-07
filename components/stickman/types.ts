@@ -4,6 +4,7 @@ export type StickmanAnimState =
   | "run"
   | "jump"
   | "fall"
+  | "lie"
   | "land"
   | "climb"
   | "sit"
