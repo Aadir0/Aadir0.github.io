@@ -7,7 +7,8 @@ interface SwordEasterEggProps {
   pickedUp: boolean;
   onPickupChange: (picked: boolean) => void;
   outcome: CombatOutcome;
-  restoreCountdown: number | null;
+  hasDestroyed: boolean;
+  onResetNotebook: () => void;
   stickmanHp: number;
   playerHp: number;
   maxHp: number;
@@ -17,7 +18,8 @@ export function SwordEasterEgg({
   pickedUp,
   onPickupChange,
   outcome,
-  restoreCountdown,
+  hasDestroyed,
+  onResetNotebook,
   stickmanHp,
   playerHp,
   maxHp,
@@ -71,7 +73,7 @@ export function SwordEasterEgg({
       {!pickedUp && (
         <div
           data-stickman-ignore
-          className="fixed bottom-4 left-4 z-30 select-none"
+          className="fixed bottom-4 left-4 z-30 flex items-center gap-2 select-none"
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
         >
@@ -141,6 +143,16 @@ export function SwordEasterEgg({
               </span>
             )}
           </button>
+
+          {hasDestroyed && (
+            <button
+              type="button"
+              onClick={onResetNotebook}
+              className="rounded-full border border-[#2866B2]/45 bg-[#F3EFE6]/95 px-3 py-1 font-hand-body text-sm text-[#2866B2] transition-colors hover:border-[#2866B2] hover:bg-[#2866B2]/10 cursor-pointer"
+            >
+              Reset Notebook
+            </button>
+          )}
         </div>
       )}
 
@@ -198,6 +210,16 @@ export function SwordEasterEgg({
               </span>
             </button>
 
+            {hasDestroyed && (
+              <button
+                type="button"
+                onClick={onResetNotebook}
+                className="rounded-full border border-[#2866B2]/45 bg-[#FAF6EE] px-3 py-1.5 font-hand-body text-sm text-[#2866B2] transition-colors hover:border-[#2866B2] hover:bg-[#2866B2]/10 cursor-pointer"
+              >
+                Reset Notebook
+              </button>
+            )}
+
             <div className="flex items-center gap-3 rounded-full border border-[#25221F]/25 bg-[#FAF6EE]/95 px-3 py-1 font-hand-body text-xs text-[#25221F]">
               <span>
                 You: {Math.max(0, playerHp)}/{maxHp}
@@ -207,12 +229,6 @@ export function SwordEasterEgg({
                 Stickman: {Math.max(0, stickmanHp)}/{maxHp}
               </span>
             </div>
-
-            {restoreCountdown !== null && (
-              <span className="rounded-full border border-[#25221F]/25 bg-[#FAF6EE] px-3 py-1 font-hand-body text-xs text-[#777168]">
-                Restoring notebook in {restoreCountdown}s...
-              </span>
-            )}
           </div>
         </>
       )}

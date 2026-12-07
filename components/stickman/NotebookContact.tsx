@@ -13,13 +13,17 @@ export function NotebookContact({ onReachContact }: NotebookContactProps) {
     <section
       id="notebook-contact"
       onMouseEnter={onReachContact}
-      className="scroll-mt-20 space-y-7 border-t border-dashed border-[#D8D2C7] py-12 pb-24 sm:py-16 sm:pb-28"
+      className="space-y-6 py-4"
     >
       <div className="space-y-2">
         <span className="font-hand-body text-sm tracking-wide text-[#777168]">
           # 05 — say hello
         </span>
-        <h2 className="font-hand-heading text-4xl font-bold text-[#25221F] sm:text-5xl">
+        <h2
+          data-climbable="true"
+          data-destructible="true"
+          className="font-hand-heading text-4xl font-bold text-[#25221F] sm:text-5xl"
+        >
           Let&apos;s make something fun.
         </h2>
         <p className="max-w-xl font-hand-body text-lg text-[#777168] sm:text-xl">
@@ -49,6 +53,7 @@ export function NotebookContact({ onReachContact }: NotebookContactProps) {
         {SOCIAL_LINKS.map((link) => (
           <a
             key={link.id}
+            data-destructible-card="true"
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"

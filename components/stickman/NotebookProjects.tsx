@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, Gamepad2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  Gamepad2,
+} from "lucide-react";
 import type { ModernProjectEntry } from "@/data/modernProjects";
 import {
   getProjectFullDetails,
@@ -21,20 +27,14 @@ function ProjectNotebookSketch({
 }) {
   return (
     <div
+      data-destructible-card="true"
       className={`notebook-thumb-float group/thumb relative flex h-40 w-full shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#25221F]/30 bg-[#FAF6EE] p-3 transition-all duration-300 hover:border-[#2866B2]/70 sm:h-44 sm:w-56 ${
         reverse ? "hover:-rotate-1" : "hover:rotate-1"
       }`}
     >
-      {/* Corner tape */}
       <span className="pointer-events-none absolute -top-1.5 left-4 h-3 w-8 -rotate-3 bg-[#E5DEC9]/90" />
       <span className="pointer-events-none absolute -top-1.5 right-4 h-3 w-8 rotate-3 bg-[#E5DEC9]/90" />
-
-      {/* Subtle light sheen on hover */}
       <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover/thumb:translate-x-full" />
-
-      {/* Tiny floating ink sparkles */}
-      <span className="pointer-events-none absolute top-3 right-3 h-1.5 w-1.5 rounded-full bg-[#2866B2]/45 opacity-0 transition-all duration-300 group-hover/thumb:-translate-y-1 group-hover/thumb:opacity-100" />
-      <span className="pointer-events-none absolute bottom-3 left-3 h-1 w-1 rounded-full bg-[#D97736]/55 opacity-0 transition-all duration-500 group-hover/thumb:translate-y-1 group-hover/thumb:opacity-100" />
 
       <svg
         viewBox="0 0 180 110"
@@ -123,7 +123,6 @@ function ProjectNotebookSketch({
         )}
       </svg>
 
-      {/* Handwritten blue-ink underline reveal on hover */}
       <svg
         viewBox="0 0 120 10"
         preserveAspectRatio="none"
@@ -166,8 +165,19 @@ export function NotebookProjects({
 }: NotebookProjectsProps) {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const hoverTimerRef = useRef<number | null>(null);
-  const lastAnnotatedAtRef = useRef<number>(0);
   const allEntries = [...games, ...projects];
+
+  const currentIdx = Math.max(
+    0,
+    allEntries.findIndex((p) => p.id === selectedProjectId)
+  );
+  const currentProject = allEntries[currentIdx];
+
+  const goToIndex = (nextIdx: number) => {
+    if (allEntries.length === 0) return;
+    const wrapped = (nextIdx + allEntries.length) % allEntries.length;
+    onSelectProject(allEntries[wrapped].id);
+  };
 
   const toggleDetails = (id: string) => {
     const nextOpen = !expandedIds[id];
@@ -183,13 +193,8 @@ export function NotebookProjects({
   ) => {
     const rect = e.currentTarget.getBoundingClientRect();
     onInspectProject?.(project.title, rect.left + 90);
-
     if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current);
-    const now = Date.now();
-    if (now - lastAnnotatedAtRef.current < 1200) return;
-
     hoverTimerRef.current = window.setTimeout(() => {
-      lastAnnotatedAtRef.current = Date.now();
       onAnnotate?.({
         id: project.id,
         text: noteText,
@@ -200,7 +205,7 @@ export function NotebookProjects({
           bottom: rect.bottom,
         },
       });
-    }, 450);
+    }, 350);
   };
 
   const handleArticleLeave = () => {
@@ -212,115 +217,133 @@ export function NotebookProjects({
   };
 
   return (
-    <section
-      id="notebook-projects"
-      className="scroll-mt-20 space-y-8 border-t border-dashed border-[#D8D2C7] py-10 sm:py-14"
-    >
-      <div className="space-y-1">
-        <span className="font-hand-body text-sm tracking-wide text-[#777168]">
-          # 03 — games &amp; engineering
-        </span>
-        <h2
-          data-climbable="true"
-          data-destructible="true"
-          className="font-hand-heading text-4xl font-bold text-[#25221F] sm:text-5xl"
-        >
-          Featured Projects
-        </h2>
-        <p className="font-hand-body text-lg text-[#777168]">
-          Games and engines pulled straight from my portfolio &amp; GitHub. Open
-          &ldquo;Full Details&rdquo; on any entry for mechanics &amp; notes.
-        </p>
+    <section id="notebook-projects" className="space-y-5 py-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <span className="font-hand-body text-sm tracking-wide text-[#777168]">
+            # 03 — games &amp; engineering
+          </span>
+          <h2
+            data-climbable="true"
+            data-destructible="true"
+            className="font-hand-heading text-4xl font-bold text-[#25221F] sm:text-5xl"
+          >
+            Featured Projects
+          </h2>
+        </div>
+
+        {/* Horizontal scroll / carousel controls */}
+        {!loading && allEntries.length > 0 && (
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => goToIndex(currentIdx - 1)}
+              aria-label="Previous project"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#25221F]/35 bg-[#FAF6EE] text-[#25221F] transition-colors hover:border-[#D97736] hover:text-[#D97736] cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <span className="min-w-[54px] text-center font-hand-body text-base text-[#777168]">
+              {String(currentIdx + 1).padStart(2, "0")} /{" "}
+              {String(allEntries.length).padStart(2, "0")}
+            </span>
+            <button
+              type="button"
+              onClick={() => goToIndex(currentIdx + 1)}
+              aria-label="Next project"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#25221F]/35 bg-[#FAF6EE] text-[#25221F] transition-colors hover:border-[#D97736] hover:text-[#D97736] cursor-pointer"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
 
-      {loading ? (
-        <div className="space-y-4 font-hand-body text-lg text-[#777168]">
+      {loading || !currentProject ? (
+        <div className="font-hand-body text-lg text-[#777168]">
           Sketching repositories from GitHub...
         </div>
       ) : (
-        <div className="space-y-12">
-          {allEntries.map((project, index) => {
-            const details = getProjectFullDetails(project);
-            const isExpanded = Boolean(expandedIds[project.id]);
-            const isSelected = selectedProjectId === project.id;
-            const isRightAligned = index % 2 === 1;
-            const shortNote = details.mechanics[0] ?? details.decisions;
+        (() => {
+          const details = getProjectFullDetails(currentProject);
+          const isExpanded = Boolean(expandedIds[currentProject.id]);
+          const isRightAligned = currentIdx % 2 === 1;
+          const shortNote = details.mechanics[0] ?? details.decisions;
 
-            return (
-              <article
-                key={project.id}
-                onMouseEnter={(e) => handleArticleEnter(project, shortNote, e)}
-                onMouseLeave={handleArticleLeave}
-                className={`border-b border-dashed pb-10 transition-colors duration-200 ${
-                  isSelected ? "border-[#25221F]/60" : "border-[#D8D2C7]"
+          return (
+            <article
+              key={currentProject.id}
+              onMouseEnter={(e) =>
+                handleArticleEnter(currentProject, shortNote, e)
+              }
+              onMouseLeave={handleArticleLeave}
+              className="rounded-sm border border-dashed border-[#D8D2C7] bg-[#FAF6EE]/65 p-5 sm:p-6"
+            >
+              <div
+                className={`flex flex-col gap-6 md:items-start ${
+                  isRightAligned ? "md:flex-row-reverse" : "md:flex-row"
                 }`}
               >
+                <ProjectNotebookSketch
+                  kind={details.sketch}
+                  title={currentProject.title}
+                  reverse={isRightAligned}
+                />
+
                 <div
-                  className={`flex flex-col gap-6 md:items-start ${
-                    isRightAligned ? "md:flex-row-reverse" : "md:flex-row"
+                  className={`min-w-0 flex-1 space-y-3 ${
+                    isRightAligned ? "md:text-right" : "md:text-left"
                   }`}
                 >
-                  <ProjectNotebookSketch
-                    kind={details.sketch}
-                    title={project.title}
-                    reverse={isRightAligned}
-                  />
-
                   <div
-                    className={`min-w-0 flex-1 space-y-3 ${
-                      isRightAligned ? "md:text-right" : "md:text-left"
+                    className={`flex flex-wrap items-center gap-2.5 ${
+                      isRightAligned ? "md:justify-end" : "md:justify-start"
                     }`}
                   >
-                    <div
-                      className={`flex flex-wrap items-center gap-2.5 ${
-                        isRightAligned ? "md:justify-end" : "md:justify-start"
-                      }`}
-                    >
-                      <span className="font-hand-body text-sm text-[#777168]">
-                        {String(index + 1).padStart(2, "0")}.
+                    <span className="rounded-full border border-[#25221F]/25 bg-[#F3EFE6] px-2.5 py-0.5 font-hand-body text-xs text-[#777168]">
+                      {details.genre}
+                    </span>
+                    {details.award && (
+                      <span className="rounded-full border border-[#D97736]/45 bg-[#D97736]/10 px-2.5 py-0.5 font-hand-body text-xs text-[#B5591C]">
+                        ★ {details.award}
                       </span>
-                      <span className="rounded-full border border-[#25221F]/25 bg-[#F3EFE6] px-2.5 py-0.5 font-hand-body text-xs text-[#777168]">
-                        {details.genre}
-                      </span>
-                      {details.award && (
-                        <span className="rounded-full border border-[#D97736]/45 bg-[#D97736]/10 px-2.5 py-0.5 font-hand-body text-xs text-[#B5591C]">
-                          ★ {details.award}
+                    )}
+                  </div>
+
+                  <h3
+                    data-climbable="true"
+                    data-destructible="true"
+                    className="font-hand-heading text-3xl font-bold text-[#25221F]"
+                  >
+                    {currentProject.title}
+                  </h3>
+
+                  <p className="font-hand-body text-lg leading-relaxed text-[#25221F]">
+                    {currentProject.descriptionParts.map((part, idx) =>
+                      part.highlight ? (
+                        <span
+                          key={idx}
+                          className="bg-[#D97736]/15 px-1 underline decoration-[#D97736]/55 decoration-wavy underline-offset-4"
+                        >
+                          {part.text}
                         </span>
-                      )}
-                    </div>
+                      ) : (
+                        <React.Fragment key={idx}>{part.text}</React.Fragment>
+                      )
+                    )}
+                  </p>
 
-                    <h3
-                      data-climbable="true"
-                      data-destructible="true"
-                      className="font-hand-heading text-3xl font-bold text-[#25221F]"
-                    >
-                      {project.title}
-                    </h3>
-
-                    <p className="font-hand-body text-lg leading-relaxed text-[#25221F]">
-                      {project.descriptionParts.map((part, idx) =>
-                        part.highlight ? (
-                          <span
-                            key={idx}
-                            className="bg-[#D97736]/15 px-1 underline decoration-[#D97736]/55 decoration-wavy underline-offset-4"
-                          >
-                            {part.text}
-                          </span>
-                        ) : (
-                          <React.Fragment key={idx}>{part.text}</React.Fragment>
-                        )
-                      )}
-                    </p>
-
-                    {project.technologies && project.technologies.length > 0 && (
+                  {currentProject.technologies &&
+                    currentProject.technologies.length > 0 && (
                       <div
                         className={`flex flex-wrap gap-2 pt-0.5 ${
                           isRightAligned ? "md:justify-end" : "md:justify-start"
                         }`}
                       >
-                        {project.technologies.map((tech) => (
+                        {currentProject.technologies.map((tech) => (
                           <span
                             key={tech}
+                            data-destructible-card="true"
                             className="rounded-sm border border-[#25221F]/25 bg-[#F3EFE6] px-2.5 py-0.5 font-hand-body text-sm text-[#25221F]"
                           >
                             {tech}
@@ -329,137 +352,136 @@ export function NotebookProjects({
                       </div>
                     )}
 
-                    <div
-                      className={`flex flex-wrap items-center gap-3 pt-2 ${
-                        isRightAligned ? "md:justify-end" : "md:justify-start"
-                      }`}
-                    >
-                      {project.githubUrl && (
-                        <a
-                          href={project.githubUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-sm border border-[#25221F] bg-[#25221F] px-3.5 py-1.5 font-hand-body text-base text-[#F3EFE6] transition-colors hover:bg-[#3A3531]"
-                        >
-                          <GitHubIcon className="h-4 w-4" />
-                          <span>GitHub</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </a>
-                      )}
-
-                      {project.itchUrl && (
-                        <a
-                          href={project.itchUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-sm border border-[#D97736] bg-[#D97736]/10 px-3.5 py-1.5 font-hand-body text-base text-[#B5591C] transition-colors hover:bg-[#D97736]/20"
-                        >
-                          <Gamepad2 className="h-4 w-4" />
-                          <span>Play on itch.io</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </a>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => toggleDetails(project.id)}
-                        aria-expanded={isExpanded}
-                        className="inline-flex items-center gap-1.5 rounded-sm border border-[#25221F]/40 bg-[#F3EFE6] px-3.5 py-1.5 font-hand-body text-base text-[#25221F] transition-colors hover:border-[#25221F] cursor-pointer"
+                  <div
+                    className={`flex flex-wrap items-center gap-3 pt-2 ${
+                      isRightAligned ? "md:justify-end" : "md:justify-start"
+                    }`}
+                  >
+                    {currentProject.githubUrl && (
+                      <a
+                        href={currentProject.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-sm border border-[#25221F] bg-[#25221F] px-3.5 py-1.5 font-hand-body text-base text-[#F3EFE6] transition-colors hover:bg-[#3A3531]"
                       >
-                        <span>
-                          {isExpanded ? "Hide Details" : "Full Details"}
-                        </span>
-                        <ChevronDown
-                          className={`h-4 w-4 transition-transform duration-200 ${
-                            isExpanded ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
+                        <GitHubIcon className="h-4 w-4" />
+                        <span>GitHub</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+
+                    {currentProject.itchUrl && (
+                      <a
+                        href={currentProject.itchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-sm border border-[#D97736] bg-[#D97736]/10 px-3.5 py-1.5 font-hand-body text-base text-[#B5591C] transition-colors hover:bg-[#D97736]/20"
+                      >
+                        <Gamepad2 className="h-4 w-4" />
+                        <span>Play on itch.io</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => toggleDetails(currentProject.id)}
+                      aria-expanded={isExpanded}
+                      className="inline-flex items-center gap-1.5 rounded-sm border border-[#25221F]/40 bg-[#F3EFE6] px-3.5 py-1.5 font-hand-body text-base text-[#25221F] transition-colors hover:border-[#25221F] cursor-pointer"
+                    >
+                      <span>
+                        {isExpanded ? "Hide Details" : "Full Details"}
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform duration-200 ${
+                          isExpanded ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {isExpanded && (
+                <div className="mt-5 max-h-52 space-y-4 overflow-y-auto border-t border-dashed border-[#D8D2C7] pt-4 pr-2 font-hand-body text-base text-[#25221F]">
+                  <div>
+                    <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
+                      Game Overview
+                    </h4>
+                    <p className="mt-0.5 leading-relaxed text-[#777168]">
+                      {details.overview}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
+                        Core Gameplay Mechanics
+                      </h4>
+                      <ul className="mt-1 space-y-1 text-[#777168]">
+                        {details.mechanics.map((m) => (
+                          <li key={m} className="flex items-start gap-2">
+                            <span className="text-[#D97736]">•</span>
+                            <span>{m}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div>
+                      <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
+                        My Contributions
+                      </h4>
+                      <ul className="mt-1 space-y-1 text-[#777168]">
+                        {details.contributions.map((c) => (
+                          <li key={c} className="flex items-start gap-2">
+                            <span className="text-[#2866B2]">•</span>
+                            <span>{c}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
+                        Technical Implementation
+                      </h4>
+                      <ul className="mt-1 space-y-1 text-[#777168]">
+                        {details.technical.map((t) => (
+                          <li key={t} className="flex items-start gap-2">
+                            <span className="text-[#25221F]">–</span>
+                            <span>{t}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div>
+                        <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
+                          Interesting Challenges
+                        </h4>
+                        <p className="mt-0.5 text-[#777168]">
+                          {details.challenges}
+                        </p>
+                      </div>
+                      <div>
+                        <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
+                          Development Decisions
+                        </h4>
+                        <p className="mt-0.5 text-[#777168]">
+                          {details.decisions}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
-
-                {isExpanded && (
-                  <div className="mt-6 space-y-5 border-t border-dashed border-[#D8D2C7] pt-5 font-hand-body text-base text-[#25221F]">
-                    <div>
-                      <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
-                        Game Overview
-                      </h4>
-                      <p className="mt-1 leading-relaxed text-[#777168]">
-                        {details.overview}
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                      <div>
-                        <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
-                          Core Gameplay Mechanics
-                        </h4>
-                        <ul className="mt-1 space-y-1 text-[#777168]">
-                          {details.mechanics.map((m) => (
-                            <li key={m} className="flex items-start gap-2">
-                              <span className="text-[#D97736]">•</span>
-                              <span>{m}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div>
-                        <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
-                          My Contributions
-                        </h4>
-                        <ul className="mt-1 space-y-1 text-[#777168]">
-                          {details.contributions.map((c) => (
-                            <li key={c} className="flex items-start gap-2">
-                              <span className="text-[#2866B2]">•</span>
-                              <span>{c}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                      <div>
-                        <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
-                          Technical Implementation
-                        </h4>
-                        <ul className="mt-1 space-y-1 text-[#777168]">
-                          {details.technical.map((t) => (
-                            <li key={t} className="flex items-start gap-2">
-                              <span className="text-[#25221F]">–</span>
-                              <span>{t}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div className="space-y-3">
-                        <div>
-                          <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
-                            Interesting Challenges
-                          </h4>
-                          <p className="mt-0.5 text-[#777168]">
-                            {details.challenges}
-                          </p>
-                        </div>
-                        <div>
-                          <h4 className="font-hand-heading text-xl font-bold text-[#25221F]">
-                            Development Decisions
-                          </h4>
-                          <p className="mt-0.5 text-[#777168]">
-                            {details.decisions}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </article>
-            );
-          })}
-        </div>
+              )}
+            </article>
+          );
+        })()
       )}
     </section>
   );

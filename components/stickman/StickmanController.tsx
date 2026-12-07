@@ -16,12 +16,14 @@ interface StickmanControllerProps {
   onCombatOutcome?: (outcome: CombatOutcome) => void;
   onHpChange?: (stickmanHp: number, playerHp: number) => void;
   onThrowStateChange?: (isThrowing: boolean) => void;
-  onWritingChange?: (isWriting: boolean) => void;
+  onWritingChange?: (
+    isWriting: boolean,
+    pos?: { x: number; y: number }
+  ) => void;
   onScreenShake?: () => void;
   onExitCombat?: () => void;
 }
 
-const LINE_SPACING = 32;
 const FEET_OFFSET = 88;
 export const MAX_DUEL_HP = 12;
 
@@ -40,48 +42,31 @@ function pickWeightedAutonomous():
   | "look"
   | "climb"
   | "jump"
+  | "wave"
   | "run" {
   const r = Math.random();
-  if (r < 0.35) return "idle";
-  if (r < 0.60) return "walk";
-  if (r < 0.70) return "sit";
-  if (r < 0.80) return "look";
-  if (r < 0.90) return "climb";
-  if (r < 0.95) return "jump";
+  if (r < 0.30) return "idle";
+  if (r < 0.54) return "walk";
+  if (r < 0.68) return "sit";
+  if (r < 0.78) return "look";
+  if (r < 0.88) return "climb";
+  if (r < 0.93) return "wave";
+  if (r < 0.97) return "jump";
   return "run";
 }
 
-function getMiddleRuledLineDocY(): number {
-  const midViewY = window.scrollY + window.innerHeight * 0.52;
-  return Math.round(midViewY / LINE_SPACING) * LINE_SPACING;
-}
-
-function getVisibleRuledLines(): number[] {
-  const scrollY = window.scrollY;
-  const minDocY = scrollY + 96;
-  const maxDocY = scrollY + window.innerHeight - 24;
-  const firstK = Math.ceil(minDocY / LINE_SPACING);
-  const lastK = Math.floor(maxDocY / LINE_SPACING);
-  const lines: number[] = [];
-  for (let k = firstK; k <= lastK; k++) {
-    lines.push(k * LINE_SPACING);
-  }
-  return lines;
-}
-
 function getClimbablePlatforms(): Array<{
-  docY: number;
+  y: number;
   left: number;
   right: number;
 }> {
   const els = document.querySelectorAll<HTMLElement>('[data-climbable="true"]');
-  const scrollY = window.scrollY;
-  const result: Array<{ docY: number; left: number; right: number }> = [];
+  const result: Array<{ y: number; left: number; right: number }> = [];
   els.forEach((el) => {
     const r = el.getBoundingClientRect();
-    if (r.top > 76 && r.top < window.innerHeight - 72 && r.width > 40) {
+    if (r.top > 76 && r.top < window.innerHeight - 96 && r.width > 40) {
       result.push({
-        docY: r.top + scrollY,
+        y: r.top,
         left: Math.max(16, r.left),
         right: Math.min(window.innerWidth - 96, r.right - 24),
       });
@@ -99,6 +84,7 @@ type FightSubPhase =
   | "recovery"
   | "block"
   | "dodge"
+  | "throwKunai"
   | "recoil";
 
 function computeTargetPose(
@@ -127,16 +113,16 @@ function computeTargetPose(
       return {
         lean: 5,
         scaleX: 1,
-        scaleY: 1 + Math.abs(s) * 0.02,
+        scaleY: 1 + Math.abs(s) * 0.025,
         headTilt: -2,
-        lUpperArm: -c * 28,
-        lLowerArm: -12 + Math.max(0, -c) * 18,
-        rUpperArm: c * 28,
-        rLowerArm: -12 + Math.max(0, c) * 18,
-        lUpperLeg: c * 32,
-        lLowerLeg: Math.max(0, -s) * 26,
-        rUpperLeg: -c * 32,
-        rLowerLeg: Math.max(0, s) * 26,
+        lUpperArm: -c * 30,
+        lLowerArm: -14 + Math.max(0, -c) * 18,
+        rUpperArm: c * 30,
+        rLowerArm: -14 + Math.max(0, c) * 18,
+        lUpperLeg: c * 34,
+        lLowerLeg: Math.max(0, -s) * 28,
+        rUpperLeg: -c * 34,
+        rLowerLeg: Math.max(0, s) * 28,
         swordAngle: 0,
         showSword: false,
         showPen: false,
@@ -153,9 +139,9 @@ function computeTargetPose(
         scaleX: 1.03,
         scaleY: 0.97 + Math.abs(s) * 0.04,
         headTilt: -8,
-        lUpperArm: -c * 55,
+        lUpperArm: -c * 56,
         lLowerArm: -42,
-        rUpperArm: c * 55,
+        rUpperArm: c * 56,
         rLowerArm: -42,
         lUpperLeg: c * 52,
         lLowerLeg: Math.max(0, -s) * 55 + 10,
@@ -202,8 +188,8 @@ function computeTargetPose(
         lLowerArm: -20,
         rUpperArm: -135,
         rLowerArm: -18,
-        lUpperLeg: -22,
-        lLowerLeg: 35,
+        lUpperLeg: -24,
+        lLowerLeg: 36,
         rUpperLeg: 18,
         rLowerLeg: 28,
         swordAngle: 0,
@@ -239,13 +225,13 @@ function computeTargetPose(
     }
     case "lie":
       return {
-        lean: 72,
-        scaleX: 1.06,
-        scaleY: 0.9,
-        headTilt: 16,
-        lUpperArm: 35,
+        lean: 76,
+        scaleX: 1.07,
+        scaleY: 0.88,
+        headTilt: 18,
+        lUpperArm: 38,
         lLowerArm: 10,
-        rUpperArm: -40,
+        rUpperArm: -42,
         rLowerArm: -15,
         lUpperLeg: 18,
         lLowerLeg: 14,
@@ -348,23 +334,46 @@ function computeTargetPose(
     case "fight":
     case "block":
     case "dodge": {
-      const legStride = isMovingHoriz ? Math.sin(t * 13) * 38 : 0;
-      const bob = Math.sin(t * 6) * 3;
+      const legStride = isMovingHoriz ? Math.sin(t * 14) * 42 : 0;
+      const bob = Math.sin(t * 7) * 3.5;
+
+      if (fightSubPhase === "throwKunai") {
+        return {
+          lean: 16,
+          scaleX: 1.03,
+          scaleY: 0.97,
+          headTilt: -6,
+          lUpperArm: -115,
+          lLowerArm: -15,
+          rUpperArm: 28,
+          rLowerArm: -20,
+          lUpperLeg: -24,
+          lLowerLeg: 22,
+          rUpperLeg: 22,
+          rLowerLeg: 18,
+          swordAngle: 20,
+          showSword: true,
+          showPen: false,
+          penAngle: 0,
+          showChalkboard: false,
+          swingArc: false,
+        };
+      }
       if (fightSubPhase === "prep") {
         return {
-          lean: -14,
-          scaleX: 0.96,
-          scaleY: 1.03,
+          lean: -16,
+          scaleX: 0.95,
+          scaleY: 1.04,
           headTilt: -6,
-          lUpperArm: 34,
-          lLowerArm: -20,
-          rUpperArm: -145,
-          rLowerArm: -28,
-          lUpperLeg: -20 + legStride,
-          lLowerLeg: 18,
-          rUpperLeg: 20 - legStride,
-          rLowerLeg: 14,
-          swordAngle: -48,
+          lUpperArm: 36,
+          lLowerArm: -22,
+          rUpperArm: -150,
+          rLowerArm: -30,
+          lUpperLeg: -26 + legStride,
+          lLowerLeg: 26,
+          rUpperLeg: 24 - legStride,
+          rLowerLeg: 20,
+          swordAngle: -56,
           showSword: true,
           showPen: false,
           penAngle: 0,
@@ -374,19 +383,19 @@ function computeTargetPose(
       }
       if (fightSubPhase === "accel" || fightSubPhase === "impact") {
         return {
-          lean: 20,
-          scaleX: 1.06,
-          scaleY: 0.95,
+          lean: 24,
+          scaleX: 1.07,
+          scaleY: 0.94,
           headTilt: -6,
-          lUpperArm: 40,
-          lLowerArm: -24,
-          rUpperArm: -48,
-          rLowerArm: -6,
-          lUpperLeg: -26 + legStride,
-          lLowerLeg: 20,
-          rUpperLeg: 28 - legStride,
-          rLowerLeg: 14,
-          swordAngle: 56,
+          lUpperArm: 42,
+          lLowerArm: -26,
+          rUpperArm: -38,
+          rLowerArm: -4,
+          lUpperLeg: -30 + legStride,
+          lLowerLeg: 24,
+          rUpperLeg: 32 - legStride,
+          rLowerLeg: 16,
+          swordAngle: 64,
           showSword: true,
           showPen: false,
           penAngle: 0,
@@ -396,19 +405,19 @@ function computeTargetPose(
       }
       if (fightSubPhase === "followThrough") {
         return {
-          lean: 12,
+          lean: 14,
           scaleX: 1.02,
           scaleY: 0.98,
           headTilt: 2,
-          lUpperArm: 26,
+          lUpperArm: 28,
           lLowerArm: -18,
-          rUpperArm: -16,
-          rLowerArm: -12,
-          lUpperLeg: -18 + legStride,
-          lLowerLeg: 16,
-          rUpperLeg: 18 - legStride,
-          rLowerLeg: 14,
-          swordAngle: 72,
+          rUpperArm: -14,
+          rLowerArm: -10,
+          lUpperLeg: -22 + legStride,
+          lLowerLeg: 22,
+          rUpperLeg: 22 - legStride,
+          rLowerLeg: 18,
+          swordAngle: 78,
           showSword: true,
           showPen: false,
           penAngle: 0,
@@ -417,20 +426,21 @@ function computeTargetPose(
         };
       }
       if (fightSubPhase === "block" || state === "block") {
+        // Crossed diagonal sword guard
         return {
           lean: -10,
-          scaleX: 1.03,
-          scaleY: 0.94,
+          scaleX: 1.04,
+          scaleY: 0.93,
           headTilt: 4,
-          lUpperArm: -52,
-          lLowerArm: -52,
-          rUpperArm: -98,
-          rLowerArm: -35,
-          lUpperLeg: -20 + legStride * 0.6,
-          lLowerLeg: 22,
-          rUpperLeg: 20 - legStride * 0.6,
-          rLowerLeg: 20,
-          swordAngle: -22,
+          lUpperArm: -64,
+          lLowerArm: -56,
+          rUpperArm: -108,
+          rLowerArm: -38,
+          lUpperLeg: -26 + legStride * 0.5,
+          lLowerLeg: 28,
+          rUpperLeg: 24 - legStride * 0.5,
+          rLowerLeg: 24,
+          swordAngle: -75,
           showSword: true,
           showPen: false,
           penAngle: 0,
@@ -440,7 +450,7 @@ function computeTargetPose(
       }
       if (fightSubPhase === "dodge" || state === "dodge") {
         return {
-          lean: -20,
+          lean: -22,
           scaleX: 0.94,
           scaleY: 1.05,
           headTilt: 6,
@@ -462,9 +472,9 @@ function computeTargetPose(
       }
       if (fightSubPhase === "recoil") {
         return {
-          lean: -22,
-          scaleX: 1.05,
-          scaleY: 0.92,
+          lean: -24,
+          scaleX: 1.06,
+          scaleY: 0.91,
           headTilt: -14,
           lUpperArm: -80,
           lLowerArm: -15,
@@ -482,20 +492,21 @@ function computeTargetPose(
           swingArc: false,
         };
       }
+      // Athletic katana stance with bent knees
       return {
-        lean: (isMovingHoriz ? 12 : 7) + bob * 0.4,
+        lean: (isMovingHoriz ? 14 : 9) + bob * 0.4,
         scaleX: 1,
-        scaleY: 0.98 + bob * 0.005,
-        headTilt: -3,
-        lUpperArm: 28,
-        lLowerArm: -35,
-        rUpperArm: -78 + bob * 2,
-        rLowerArm: -30,
-        lUpperLeg: -18 + legStride,
-        lLowerLeg: 16,
-        rUpperLeg: 18 - legStride,
-        rLowerLeg: 14,
-        swordAngle: 12,
+        scaleY: 0.95 + bob * 0.006,
+        headTilt: -4,
+        lUpperArm: -48,
+        lLowerArm: -52,
+        rUpperArm: -74 + bob * 2,
+        rLowerArm: -38,
+        lUpperLeg: -26 + legStride,
+        lLowerLeg: 30,
+        rUpperLeg: 24 - legStride,
+        rLowerLeg: 22,
+        swordAngle: 10,
         showSword: true,
         showPen: false,
         penAngle: 0,
@@ -550,7 +561,6 @@ function computeTargetPose(
       };
     }
     case "chalkboard":
-      // Front-facing pose gripping both sides of the board!
       return {
         lean: 0,
         scaleX: 1,
@@ -768,6 +778,7 @@ export function StickmanController({
 }: StickmanControllerProps) {
   const rigRef = useRef<StickmanRigHandle>(null);
   const sparkRef = useRef<SVGSVGElement>(null);
+  const kunaiRef = useRef<SVGSVGElement>(null);
 
   const hasSwordRef = useRef(hasSword);
   hasSwordRef.current = hasSword;
@@ -787,7 +798,7 @@ export function StickmanController({
   const simRef = useRef({
     x: 160,
     y: 300,
-    docY: 400,
+    floorY: 420,
     vx: 0,
     vy: 0,
     angVel: 0,
@@ -795,9 +806,9 @@ export function StickmanController({
     facing: 1 as 1 | -1,
     animState: "idle" as StickmanAnimState,
     stateTimer: 0,
-    aiNextSwitch: 2.2,
+    aiNextSwitch: 1.8,
     targetX: null as number | null,
-    targetDocY: null as number | null,
+    targetY: null as number | null,
     targetMode: "none" as
       | "none"
       | "roam"
@@ -806,7 +817,6 @@ export function StickmanController({
       | "cursor"
       | "interact"
       | "chalkboard"
-      | "write"
       | "inspect",
     isGrounded: true,
     isDragging: false,
@@ -826,6 +836,8 @@ export function StickmanController({
     isBlinking: false,
     fightSubPhase: "stance" as FightSubPhase,
     fightTimer: 0,
+    kunaiCooldown: 0,
+    kunai: { active: false, x: 0, y: 0, vx: 0, vy: 0, angle: 0 },
     swordDrawn: false,
     stickmanHp: MAX_DUEL_HP,
     playerHp: MAX_DUEL_HP,
@@ -834,7 +846,6 @@ export function StickmanController({
     boardLift: 0,
     badgeTimer: 0,
     sparkTimer: 0,
-    isWritingActive: false,
     pose: {
       x: 160,
       y: 300,
@@ -870,12 +881,11 @@ export function StickmanController({
     rigRef.current?.setBadge(text);
   };
 
-  // Zero-re-render imperative combat spark
   const showSpark = (x: number, y: number) => {
     if (!sparkRef.current) return;
     simRef.current.sparkTimer = 0.18;
     sparkRef.current.style.display = "block";
-    sparkRef.current.style.transform = `translate3d(${(x - 18).toFixed(1)}px, ${(y - 18).toFixed(1)}px, 0) scale(1)`;
+    sparkRef.current.style.transform = `translate3d(${(x - 18).toFixed(1)}px, ${(y - 18).toFixed(1)}px, 0)`;
   };
 
   useEffect(() => {
@@ -892,18 +902,17 @@ export function StickmanController({
 
     if (externalEvent.type === "nav-click") {
       sim.chalkTitle = null;
-      sim.isWritingActive = false;
       onWritingChangeRef.current?.(false);
       sim.targetX = clamp(
         (externalEvent.targetX ?? sim.x) - 40,
         16,
         window.innerWidth - 96
       );
+      sim.targetY = sim.floorY;
       sim.targetMode = "interact";
       setBadge("on it!", 1.0);
     } else if (externalEvent.type === "inspect-tech") {
       sim.chalkTitle = externalEvent.label ?? null;
-      sim.isWritingActive = false;
       onWritingChangeRef.current?.(false);
       rigRef.current?.setChalkboardContent(
         externalEvent.label ?? null,
@@ -914,34 +923,26 @@ export function StickmanController({
         24,
         window.innerWidth - 104
       );
+      sim.targetY = sim.floorY;
       sim.targetMode = "chalkboard";
       sim.animState = "chalkboard";
     } else if (externalEvent.type === "clear-tech") {
       sim.chalkTitle = null;
       sim.targetMode = "none";
       sim.animState = "idle";
-    } else if (
-      externalEvent.type === "annotate-item" &&
-      externalEvent.annotation
-    ) {
-      const r = externalEvent.annotation.rect;
-      const preferX =
-        r.right + 70 < window.innerWidth
-          ? r.right - 24
-          : Math.max(16, r.left - 55);
-      sim.targetX = clamp(preferX, 16, window.innerWidth - 96);
-      sim.targetDocY =
-        Math.round((r.top + window.scrollY + 56) / LINE_SPACING) * LINE_SPACING;
-      sim.targetMode = "write";
-      sim.isWritingActive = false;
-      onWritingChangeRef.current?.(false);
-      setBadge("jotting...", 1.0);
+    } else if (externalEvent.type === "annotate-item") {
+      // Write right where he currently stands (no walking away!)
+      sim.targetX = null;
+      sim.animState = "write";
+      sim.stateTimer = 2.6;
+      onWritingChangeRef.current?.(true, {
+        x: sim.x + 58,
+        y: sim.y + 42,
+      });
     } else if (externalEvent.type === "clear-annotate") {
-      sim.isWritingActive = false;
       onWritingChangeRef.current?.(false);
       if (sim.animState === "write") {
         sim.animState = "idle";
-        sim.targetMode = "none";
       }
     } else if (externalEvent.type === "inspect-project") {
       if (externalEvent.targetX !== undefined) {
@@ -976,8 +977,10 @@ export function StickmanController({
       sim.outcome = "none";
       sim.fightSubPhase = "stance";
       sim.fightTimer = 0.25;
+      sim.kunaiCooldown = 1.4;
+      sim.kunai.active = false;
+      if (kunaiRef.current) kunaiRef.current.style.display = "none";
       sim.chalkTitle = null;
-      sim.isWritingActive = false;
       onWritingChangeRef.current?.(false);
       rigRef.current?.setSpeechBubble(null);
       sim.animState = "drawSword";
@@ -986,6 +989,8 @@ export function StickmanController({
     } else if (sim.swordDrawn) {
       sim.swordDrawn = false;
       sim.outcome = "none";
+      sim.kunai.active = false;
+      if (kunaiRef.current) kunaiRef.current.style.display = "none";
       sim.animState = "idle";
       sim.bodyRotation = 0;
       rigRef.current?.setSpeechBubble(null);
@@ -999,57 +1004,18 @@ export function StickmanController({
     ).matches;
     const sim = simRef.current;
 
-    const snapToMiddleLine = () => {
-      sim.docY = getMiddleRuledLineDocY();
-      sim.y = sim.docY - window.scrollY - FEET_OFFSET;
-      sim.isGrounded = true;
-    };
-
-    snapToMiddleLine();
-    sim.x = clamp(window.innerWidth * 0.78, 24, window.innerWidth - 104);
-    sim.lastActiveTime = performance.now() / 1000;
-
-    let lastScrollY = window.scrollY;
-    let scrollStopTimer: number | null = null;
-    let scrollBurstDelta = 0;
-
-    const handleResize = () => {
-      sim.x = clamp(sim.x, 12, Math.max(20, window.innerWidth - 92));
-      if (sim.isGrounded) {
-        const viewY = sim.docY - window.scrollY - FEET_OFFSET;
-        if (viewY < 50 || viewY > window.innerHeight - 94) {
-          snapToMiddleLine();
-        }
+    const updateFloor = () => {
+      sim.floorY = window.innerHeight - 102;
+      if (sim.isGrounded && sim.y > sim.floorY) {
+        sim.y = sim.floorY;
       }
+      sim.x = clamp(sim.x, 12, Math.max(20, window.innerWidth - 92));
     };
 
-    // Jump to middle page ruled line AFTER user stops scrolling fast!
-    const handleScroll = () => {
-      const currScrollY = window.scrollY;
-      scrollBurstDelta += Math.abs(currScrollY - lastScrollY);
-      lastScrollY = currScrollY;
-
-      if (sim.isDragging || sim.isHanging || sim.outcome !== "none") return;
-
-      if (scrollStopTimer) window.clearTimeout(scrollStopTimer);
-      scrollStopTimer = window.setTimeout(() => {
-        const viewFeetY = sim.docY - window.scrollY;
-        const offScreen =
-          viewFeetY < 100 || viewFeetY > window.innerHeight - 24;
-        const fastScroll = scrollBurstDelta > 160;
-        scrollBurstDelta = 0;
-
-        if ((offScreen || fastScroll) && sim.isGrounded) {
-          const middleDocY = getMiddleRuledLineDocY();
-          const goingDown = middleDocY > sim.docY;
-          sim.targetDocY = middleDocY;
-          sim.isGrounded = false;
-          sim.vy = goingDown ? -260 : -420;
-          sim.animState = "jump";
-          setBadge("whew!", 0.7);
-        }
-      }, 130);
-    };
+    updateFloor();
+    sim.x = clamp(window.innerWidth * 0.78, 24, window.innerWidth - 104);
+    sim.y = sim.floorY;
+    sim.lastActiveTime = performance.now() / 1000;
 
     const handlePointerMove = (e: PointerEvent) => {
       const dx = e.clientX - sim.cursorX;
@@ -1067,10 +1033,10 @@ export function StickmanController({
       }
 
       if (sim.isDragging) {
-        sim.vx = clamp(dx * 34, -950, 950);
+        sim.vx = clamp(dx * 36, -1050, 1050);
         if (sim.isHanging) {
           sim.x = clamp(e.clientX - 40, 8, window.innerWidth - 88);
-          sim.y = clamp(e.clientY - 12, 8, window.innerHeight - 96);
+          sim.y = clamp(e.clientY - 12, 8, sim.floorY);
           sim.swingVel += clamp(-dx * 0.45, -18, 18);
         } else {
           sim.x = clamp(
@@ -1081,7 +1047,7 @@ export function StickmanController({
           sim.y = clamp(
             e.clientY - sim.dragOffsetY,
             8,
-            window.innerHeight - 96
+            sim.floorY
           );
         }
       }
@@ -1094,12 +1060,12 @@ export function StickmanController({
       sim.isGrounded = false;
 
       const speed = Math.hypot(sim.vx, sim.vy);
-      if (speed > 130) {
+      if (speed > 115) {
         sim.isThrown = true;
         onThrowChangeRef.current?.(true);
         sim.animState = "throw";
-        sim.vy = clamp(-Math.abs(sim.vx) * 0.35 - 120, -680, -80);
-        sim.angVel = clamp(sim.vx * 0.85, -460, 460);
+        sim.vy = clamp(-Math.abs(sim.vx) * 0.32 - 140, -640, -100);
+        sim.angVel = clamp(sim.vx * 0.85, -480, 480);
       } else {
         sim.isThrown = false;
         sim.animState = "fall";
@@ -1120,9 +1086,12 @@ export function StickmanController({
         e.clientY - (sim.y + 44)
       );
       if (dist < 105 && sim.animState !== "drawSword") {
-        if (sim.fightSubPhase === "block") {
+        // Stickman blocks ~45% of frontal attacks cleanly!
+        if (sim.fightSubPhase === "block" || Math.random() < 0.42) {
+          sim.fightSubPhase = "block";
+          sim.fightTimer = 0.35;
           showSpark(sim.x + 40 + sim.facing * 18, sim.y + 38);
-          setBadge("clang!", 0.6);
+          setBadge("parry!", 0.65);
         } else {
           sim.stickmanHp = Math.max(0, sim.stickmanHp - 1);
           onHpChangeRef.current?.(sim.stickmanHp, sim.playerHp);
@@ -1137,6 +1106,8 @@ export function StickmanController({
           if (sim.stickmanHp <= 0) {
             sim.outcome = "user-won";
             sim.animState = "defeat";
+            sim.kunai.active = false;
+            if (kunaiRef.current) kunaiRef.current.style.display = "none";
             rigRef.current?.setSpeechBubble(
               "You're really enjoying defeating the weak, aren't you?"
             );
@@ -1177,8 +1148,7 @@ export function StickmanController({
       }
     };
 
-    window.addEventListener("resize", handleResize);
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", updateFloor);
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerup", handlePointerUp);
     window.addEventListener("pointercancel", handlePointerUp);
@@ -1193,7 +1163,6 @@ export function StickmanController({
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
       const t = now / 1000;
-      const scrollY = window.scrollY;
 
       if (sim.badgeTimer > 0) {
         sim.badgeTimer -= dt;
@@ -1204,6 +1173,40 @@ export function StickmanController({
         sim.sparkTimer -= dt;
         if (sim.sparkTimer <= 0 && sparkRef.current) {
           sparkRef.current.style.display = "none";
+        }
+      }
+
+      // Update thrown Kunai projectile (zero React re-renders!)
+      if (sim.kunai.active && kunaiRef.current) {
+        const k = sim.kunai;
+        k.x += k.vx * dt;
+        k.y += k.vy * dt;
+        kunaiRef.current.style.transform = `translate3d(${k.x.toFixed(1)}px, ${k.y.toFixed(1)}px, 0) rotate(${k.angle.toFixed(1)}deg)`;
+        onSlashAtRef.current?.(k.x, k.y, 44, k.vx >= 0 ? 1 : -1);
+
+        if (Math.hypot(sim.cursorX - k.x, sim.cursorY - k.y) < 28) {
+          k.active = false;
+          kunaiRef.current.style.display = "none";
+          showSpark(sim.cursorX, sim.cursorY);
+          sim.playerHp = Math.max(0, sim.playerHp - 1);
+          onHpChangeRef.current?.(sim.stickmanHp, sim.playerHp);
+          onScreenShakeRef.current?.();
+          if (sim.playerHp <= 0) {
+            sim.outcome = "stickman-won";
+            sim.animState = "victory";
+            rigRef.current?.setSpeechBubble(
+              "HAHA! You lost! Now restore my notebook!"
+            );
+            onCombatOutcomeRef.current?.("stickman-won");
+          }
+        } else if (
+          k.x < -30 ||
+          k.x > window.innerWidth + 30 ||
+          k.y < -30 ||
+          k.y > window.innerHeight + 30
+        ) {
+          k.active = false;
+          kunaiRef.current.style.display = "none";
         }
       }
 
@@ -1218,21 +1221,18 @@ export function StickmanController({
         if (!sim.isGrounded) {
           sim.vy += 1200 * dt;
           sim.y += sim.vy * dt;
-          const floorY = sim.docY - scrollY - FEET_OFFSET;
-          if (sim.y >= floorY) {
-            sim.y = floorY;
+          if (sim.y >= sim.floorY) {
+            sim.y = sim.floorY;
             sim.vy = 0;
             sim.isGrounded = true;
           }
-        } else {
-          sim.y = sim.docY - scrollY - FEET_OFFSET;
         }
         sim.animState = sim.outcome === "stickman-won" ? "victory" : "defeat";
         sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-10 * dt));
       } else if (sim.isDragging) {
-        // 2. Dragging / Hanging
+        // 2. Dragging / Hanging (hold 0.32s to hang & swing!)
         sim.dragHoldTime += dt;
-        if (!sim.isHanging && sim.dragHoldTime > 0.55) {
+        if (!sim.isHanging && sim.dragHoldTime > 0.32) {
           sim.isHanging = true;
           sim.animState = "hang";
           setBadge("wheee!", 1.2);
@@ -1241,26 +1241,37 @@ export function StickmanController({
           const spring = -sim.swingAngle * 24;
           sim.swingVel += spring * dt;
           sim.swingVel *= Math.pow(0.08, dt);
-          sim.swingAngle = clamp(sim.swingAngle + sim.swingVel * dt * 8, -32, 32);
+          sim.swingAngle = clamp(sim.swingAngle + sim.swingVel * dt * 8, -34, 34);
         } else {
           sim.animState = "drag";
         }
         sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-10 * dt));
       } else if (!sim.isGrounded) {
-        // 3. Airborne physics (Throwing -> fall all the way & lie down; Jumping -> target line)
+        // 3. Airborne physics — wall bounce on throw, then fall straight to floor!
         sim.vy += 1280 * dt;
-        sim.x = clamp(
-          sim.x + sim.vx * dt,
-          12,
-          Math.max(20, window.innerWidth - 92)
-        );
+        sim.x += sim.vx * dt;
         sim.y += sim.vy * dt;
-        sim.vx *= Math.pow(0.55, dt);
+        sim.vx *= Math.pow(0.75, dt);
 
         if (sim.isThrown) {
           sim.bodyRotation += sim.angVel * dt;
-          sim.angVel *= Math.pow(0.65, dt);
-          // Scramble any letters the thrown stickman collides with!
+          sim.angVel *= Math.pow(0.72, dt);
+
+          // Strike left or right wall, bounce inward & fall down!
+          if (sim.x <= 12) {
+            sim.x = 12;
+            sim.vx = Math.abs(sim.vx) * 0.42;
+            sim.angVel = -sim.angVel * 0.5;
+            showSpark(18, sim.y + 40);
+            setBadge("bonk!", 0.7);
+          } else if (sim.x >= window.innerWidth - 92) {
+            sim.x = window.innerWidth - 92;
+            sim.vx = -Math.abs(sim.vx) * 0.42;
+            sim.angVel = -sim.angVel * 0.5;
+            showSpark(window.innerWidth - 18, sim.y + 40);
+            setBadge("bonk!", 0.7);
+          }
+
           onSlashAtRef.current?.(
             sim.x + 40,
             sim.y + 44,
@@ -1268,39 +1279,15 @@ export function StickmanController({
             sim.vx >= 0 ? 1 : -1
           );
         } else {
+          sim.x = clamp(sim.x, 12, window.innerWidth - 92);
           sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-10 * dt));
         }
 
-        const maxFloorView = window.innerHeight - 98;
-        let landedDocY: number | null = null;
+        const targetFloor =
+          !sim.isThrown && sim.targetY !== null ? sim.targetY : sim.floorY;
 
-        if (sim.vy > 0) {
-          if (sim.isThrown) {
-            // When thrown, fall naturally all the way to the lower floor (don't snap to every line!)
-            if (sim.y >= maxFloorView) {
-              const lines = getVisibleRuledLines();
-              landedDocY =
-                lines[lines.length - 1] ??
-                Math.round((maxFloorView + FEET_OFFSET + scrollY) / LINE_SPACING) *
-                  LINE_SPACING;
-            }
-          } else if (sim.targetDocY !== null) {
-            const currFeetDocY = sim.y + FEET_OFFSET + scrollY;
-            if (currFeetDocY >= sim.targetDocY) {
-              landedDocY = sim.targetDocY;
-            }
-          } else if (sim.y >= maxFloorView) {
-            const lines = getVisibleRuledLines();
-            landedDocY =
-              lines[lines.length - 1] ??
-              Math.round((maxFloorView + FEET_OFFSET + scrollY) / LINE_SPACING) *
-                LINE_SPACING;
-          }
-        }
-
-        if (landedDocY !== null) {
-          sim.docY = landedDocY;
-          sim.y = sim.docY - scrollY - FEET_OFFSET;
+        if (sim.vy > 0 && sim.y >= targetFloor) {
+          sim.y = targetFloor;
           const wasThrown = sim.isThrown;
           const impact = sim.vy;
           sim.vy = 0;
@@ -1309,7 +1296,7 @@ export function StickmanController({
           sim.bodyRotation = 0;
           sim.isGrounded = true;
           sim.isThrown = false;
-          sim.targetDocY = null;
+          sim.targetY = null;
 
           if (wasThrown) {
             onThrowChangeRef.current?.(false);
@@ -1318,7 +1305,7 @@ export function StickmanController({
             setBadge("oof!", 0.8);
           } else if (impact > 240) {
             sim.animState = "land";
-            sim.stateTimer = 0.24;
+            sim.stateTimer = 0.22;
           } else {
             sim.animState = hasSwordRef.current ? "fight" : "idle";
           }
@@ -1330,9 +1317,9 @@ export function StickmanController({
             : "fall";
         }
       } else if (hasSwordRef.current) {
-        // 4. Mobile Sword Combat (12 HP duel, zero React re-renders)
-        sim.y = sim.docY - scrollY - FEET_OFFSET;
+        // 4. Mobile Sword Combat + Blocking + Distance Kunai Throwing!
         sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-12 * dt));
+        sim.kunaiCooldown = Math.max(0, sim.kunaiCooldown - dt);
 
         if (sim.animState === "drawSword") {
           sim.stateTimer -= dt;
@@ -1376,7 +1363,7 @@ export function StickmanController({
               const hitX = sim.x + 40 + sim.facing * 32;
               const hitY = sim.y + 42;
               showSpark(hitX, hitY);
-              onSlashAtRef.current?.(hitX, hitY, 90, sim.facing);
+              onSlashAtRef.current?.(hitX, hitY, 92, sim.facing);
 
               if (Math.hypot(sim.cursorX - hitX, sim.cursorY - hitY) < 76) {
                 sim.playerHp = Math.max(0, sim.playerHp - 1);
@@ -1397,8 +1384,35 @@ export function StickmanController({
             } else if (sim.fightSubPhase === "followThrough") {
               sim.fightSubPhase = "recovery";
               sim.fightTimer = 0.14;
-            } else if (dist < 95 && sim.cursorSpeed > 22) {
-              if (Math.random() < 0.5) {
+            } else if (
+              dist > 165 &&
+              sim.kunaiCooldown <= 0 &&
+              !sim.kunai.active &&
+              kunaiRef.current
+            ) {
+              // Throw a kunai from distance!
+              sim.fightSubPhase = "throwKunai";
+              sim.fightTimer = 0.26;
+              sim.kunaiCooldown = 2.1;
+              const startX = sim.x + 40 + sim.facing * 14;
+              const startY = sim.y + 34;
+              const angleRad = Math.atan2(
+                sim.cursorY - startY,
+                sim.cursorX - startX
+              );
+              const speed = 560;
+              sim.kunai = {
+                active: true,
+                x: startX,
+                y: startY,
+                vx: Math.cos(angleRad) * speed,
+                vy: Math.sin(angleRad) * speed,
+                angle: (angleRad * 180) / Math.PI,
+              };
+              kunaiRef.current.style.display = "block";
+              setBadge("kunai!", 0.6);
+            } else if (dist < 95 && sim.cursorSpeed > 20) {
+              if (Math.random() < 0.52) {
                 sim.fightSubPhase = "block";
                 sim.fightTimer = 0.34;
                 showSpark(sim.x + 40 + sim.facing * 18, sim.y + 38);
@@ -1419,8 +1433,7 @@ export function StickmanController({
           }
         }
       } else {
-        // 5. Grounded Movement & Interactions
-        sim.y = sim.docY - scrollY - FEET_OFFSET;
+        // 5. Grounded Free Movement & Autonomous Personality
         sim.bodyRotation = lerp(sim.bodyRotation, 0, 1 - Math.exp(-12 * dt));
 
         const boardTarget = sim.chalkTitle ? 1 : 0;
@@ -1428,7 +1441,7 @@ export function StickmanController({
 
         if (sim.chalkTitle) {
           sim.animState = "chalkboard";
-          sim.facing = 1; // Always face front while holding the board!
+          sim.facing = 1;
           if (sim.targetX !== null) {
             const dx = sim.targetX - sim.x;
             if (Math.abs(dx) > 12) {
@@ -1444,11 +1457,17 @@ export function StickmanController({
         } else if (sim.stateTimer > 0) {
           sim.stateTimer -= dt;
           if (sim.stateTimer <= 0) {
-            if (sim.isWritingActive) {
-              sim.isWritingActive = false;
+            if (sim.animState === "write") {
               onWritingChangeRef.current?.(false);
             }
-            sim.animState = "idle";
+            if (sim.y < sim.floorY - 8) {
+              // Drop gently back down after sitting/climbing on a heading
+              sim.isGrounded = false;
+              sim.vy = -120;
+              sim.targetY = sim.floorY;
+            } else {
+              sim.animState = "idle";
+            }
           }
         } else if (sim.targetX !== null) {
           const dx = sim.targetX - sim.x;
@@ -1457,25 +1476,14 @@ export function StickmanController({
             if (sim.targetMode === "interact") {
               sim.animState = "interact";
               sim.stateTimer = 0.5;
-            } else if (sim.targetMode === "write") {
-              sim.animState = "write";
-              sim.stateTimer = 2.8;
-              sim.isWritingActive = true;
-              onWritingChangeRef.current?.(true);
             } else if (sim.targetMode === "sitWord") {
-              if (sim.targetDocY) {
-                sim.docY = sim.targetDocY;
-                sim.y = sim.docY - scrollY - FEET_OFFSET;
-              }
+              if (sim.targetY !== null) sim.y = sim.targetY - FEET_OFFSET;
               sim.animState = "sit";
-              sim.stateTimer = 2.8;
+              sim.stateTimer = 2.6;
             } else if (sim.targetMode === "climb") {
+              if (sim.targetY !== null) sim.y = sim.targetY - FEET_OFFSET;
               sim.animState = "climb";
-              sim.stateTimer = 0.55;
-              if (sim.targetDocY) {
-                sim.docY = sim.targetDocY;
-                sim.y = sim.docY - scrollY - FEET_OFFSET;
-              }
+              sim.stateTimer = 0.85;
             } else {
               sim.animState = "idle";
             }
@@ -1520,7 +1528,7 @@ export function StickmanController({
               const choice = pickWeightedAutonomous();
               if (choice === "idle") {
                 sim.animState = "idle";
-                sim.aiNextSwitch = 2.4 + Math.random() * 2.4;
+                sim.aiNextSwitch = 1.8 + Math.random() * 1.8;
               } else if (choice === "walk") {
                 sim.targetX = clamp(
                   36 + Math.random() * (window.innerWidth - 120),
@@ -1528,9 +1536,8 @@ export function StickmanController({
                   window.innerWidth - 96
                 );
                 sim.targetMode = "roam";
-                sim.aiNextSwitch = 3.2 + Math.random() * 2.2;
+                sim.aiNextSwitch = 2.6 + Math.random() * 1.8;
               } else if (choice === "sit") {
-                // Sit on a real heading/word rather than empty air!
                 const platforms = getClimbablePlatforms();
                 if (platforms.length > 0) {
                   const p =
@@ -1540,17 +1547,22 @@ export function StickmanController({
                     16,
                     window.innerWidth - 96
                   );
-                  sim.targetDocY = p.docY;
+                  sim.targetY = p.y;
                   sim.targetMode = "sitWord";
                 } else {
                   sim.animState = "sit";
-                  sim.stateTimer = 2.6;
+                  sim.stateTimer = 2.4;
                 }
-                sim.aiNextSwitch = 3.6;
+                sim.aiNextSwitch = 3.0;
               } else if (choice === "look") {
                 sim.animState = "look";
-                sim.stateTimer = 2.0;
-                sim.aiNextSwitch = 2.8;
+                sim.stateTimer = 1.8;
+                sim.aiNextSwitch = 2.4;
+              } else if (choice === "wave") {
+                sim.animState = "wave";
+                sim.stateTimer = 1.6;
+                setBadge("hey!", 1.1);
+                sim.aiNextSwitch = 2.4;
               } else if (choice === "climb") {
                 const platforms = getClimbablePlatforms();
                 if (platforms.length > 0) {
@@ -1561,25 +1573,19 @@ export function StickmanController({
                     16,
                     window.innerWidth - 96
                   );
-                  sim.targetDocY = p.docY;
+                  sim.targetY = p.y;
                   sim.targetMode = "climb";
                   setBadge("climbing!", 1.0);
                 } else {
                   sim.animState = "idle";
                 }
-                sim.aiNextSwitch = 3.8;
+                sim.aiNextSwitch = 3.2;
               } else if (choice === "jump") {
-                const delta = Math.random() < 0.5 ? -2 : 2;
-                sim.targetDocY = clamp(
-                  sim.docY + delta * LINE_SPACING,
-                  window.scrollY + 110,
-                  window.scrollY + window.innerHeight - 28
-                );
-                sim.vy = -340;
-                sim.vx = (Math.random() < 0.5 ? -1 : 1) * 90;
+                sim.vy = -360;
+                sim.vx = (Math.random() < 0.5 ? -1 : 1) * 110;
                 sim.isGrounded = false;
                 sim.animState = "jump";
-                sim.aiNextSwitch = 2.8;
+                sim.aiNextSwitch = 2.4;
               } else {
                 sim.targetX = clamp(
                   sim.cursorX - 40,
@@ -1587,7 +1593,7 @@ export function StickmanController({
                   window.innerWidth - 96
                 );
                 sim.targetMode = "cursor";
-                sim.aiNextSwitch = 3.6;
+                sim.aiNextSwitch = 3.0;
               }
             }
           }
@@ -1665,9 +1671,7 @@ export function StickmanController({
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      if (scrollStopTimer) window.clearTimeout(scrollStopTimer);
-      window.removeEventListener("resize", handleResize);
-      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", updateFloor);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
       window.removeEventListener("pointercancel", handlePointerUp);
@@ -1701,6 +1705,24 @@ export function StickmanController({
         ref={rigRef}
         onPointerDown={handleStickmanPointerDown}
       />
+
+      {/* Hand-drawn Kunai projectile */}
+      <svg
+        ref={kunaiRef}
+        viewBox="0 0 28 14"
+        style={{ display: "none" }}
+        className="pointer-events-none fixed top-0 left-0 z-50 h-4 w-7"
+        fill="none"
+      >
+        <circle cx="4" cy="7" r="2.2" stroke="#25221F" strokeWidth="1.5" />
+        <line x1="6" y1="7" x2="13" y2="7" stroke="#25221F" strokeWidth="1.8" />
+        <polygon
+          points="13,3 26,7 13,11"
+          fill="#F3EFE6"
+          stroke="#25221F"
+          strokeWidth="1.5"
+        />
+      </svg>
 
       {/* Single zero-re-render imperative spark SVG */}
       <svg

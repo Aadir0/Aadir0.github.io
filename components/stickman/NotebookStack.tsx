@@ -8,7 +8,7 @@ interface StackTechItem {
   tilt: string;
 }
 
-const STACK_ITEMS: StackTechItem[] = [
+const LANGUAGES: StackTechItem[] = [
   {
     name: "C",
     description:
@@ -16,22 +16,55 @@ const STACK_ITEMS: StackTechItem[] = [
     tilt: "-rotate-2",
   },
   {
-    name: "Blender",
+    name: "C++",
     description:
-      "My playground for 3D modelling, animation and creating assets for games.",
+      "High-performance systems and gameplay logic with strong control over memory and OOP.",
+    tilt: "rotate-1",
+  },
+  {
+    name: "Java",
+    description:
+      "Used to build Chase Engine from scratch with Gradle, asset pipelines, and custom shaders.",
+    tilt: "-rotate-1",
+  },
+  {
+    name: "C#",
+    description:
+      "My daily language for Unity gameplay systems, physics controllers, and input handling.",
+    tilt: "rotate-2",
+  },
+  {
+    name: "Go",
+    description:
+      "Clean, fast language for tooling, CLI utilities, and lightweight backend experiments.",
+    tilt: "-rotate-1",
+  },
+];
+
+const TOOLS: StackTechItem[] = [
+  {
+    name: "Unity",
+    description:
+      "My primary game engine for building interactive 2D and 3D experiences using C#.",
     tilt: "rotate-1",
   },
   {
     name: "Aseprite",
     description:
       "My go-to tool for pixel art, sprite creation and frame-by-frame 2D animations.",
-    tilt: "-rotate-1",
+    tilt: "-rotate-2",
   },
   {
-    name: "Unity",
+    name: "Blender",
     description:
-      "My primary game engine for building interactive 2D and 3D experiences using C#.",
+      "My playground for 3D modelling, animation and creating assets for games.",
     tilt: "rotate-2",
+  },
+  {
+    name: "Git",
+    description:
+      "Version control for branching prototypes, jam builds, and collaborative repositories.",
+    tilt: "-rotate-1",
   },
 ];
 
@@ -64,7 +97,7 @@ export function NotebookStack({
     <section
       id="notebook-stack"
       onMouseLeave={handleLeaveSection}
-      className="scroll-mt-20 space-y-8 border-t border-dashed border-[#D8D2C7] py-10 sm:py-14"
+      className="space-y-6 py-4"
     >
       <div className="space-y-1">
         <span className="font-hand-body text-sm tracking-wide text-[#777168]">
@@ -75,39 +108,82 @@ export function NotebookStack({
           data-destructible="true"
           className="font-hand-heading text-4xl font-bold text-[#25221F] sm:text-5xl"
         >
-          Tools &amp; Languages
+          Languages &amp; Tools
         </h2>
-        <p className="font-hand-body text-lg text-[#777168]">
-          Hover or tap any note — the stickman will raise his blackboard to
-          explain it.
+        <p className="font-hand-body text-base text-[#777168] sm:text-lg">
+          Hover or tap any card — the stickman will hold up his board to explain
+          it.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-5 pt-2">
-        {STACK_ITEMS.map((item) => {
-          const isActive = selectedName === item.name;
-          return (
-            <button
-              key={item.name}
-              type="button"
-              onMouseEnter={(e) => handleSelect(item, e)}
-              onClick={(e) => handleSelect(item, e)}
-              className={`group relative inline-flex min-w-[120px] flex-col items-start rounded-sm border bg-[#FAF6EE] px-5 py-3 text-left transition-all duration-200 hover:-translate-y-1 hover:rotate-0 cursor-pointer ${
-                isActive
-                  ? "border-[#D97736] ring-1 ring-[#D97736]/30"
-                  : "border-[#25221F]/35 hover:border-[#D97736]"
-              } ${item.tilt}`}
-            >
-              <span className="pointer-events-none absolute -top-1.5 left-1/2 h-2.5 w-8 -translate-x-1/2 rotate-1 bg-[#E5DEC9]/90" />
-              <span className="font-hand-heading text-3xl font-bold leading-none text-[#25221F]">
-                {item.name}
-              </span>
-              <span className="mt-1 font-hand-body text-xs text-[#777168]">
-                inspect note
-              </span>
-            </button>
-          );
-        })}
+      <div className="grid grid-cols-1 gap-7 md:grid-cols-2">
+        {/* Languages */}
+        <div className="space-y-3">
+          <h3
+            data-destructible="true"
+            className="inline-block border-b-2 border-[#D97736]/60 pb-0.5 font-hand-heading text-2xl font-bold text-[#25221F]"
+          >
+            Languages
+          </h3>
+          <div className="flex flex-wrap gap-3.5 pt-1">
+            {LANGUAGES.map((item) => {
+              const isActive = selectedName === item.name;
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  data-destructible-card="true"
+                  onMouseEnter={(e) => handleSelect(item, e)}
+                  onClick={(e) => handleSelect(item, e)}
+                  className={`group relative inline-flex min-w-[96px] flex-col items-start rounded-sm border bg-[#FAF6EE] px-4 py-2.5 text-left transition-all duration-200 hover:-translate-y-1 hover:rotate-0 cursor-pointer ${
+                    isActive
+                      ? "border-[#D97736] ring-1 ring-[#D97736]/30"
+                      : "border-[#25221F]/35 hover:border-[#D97736]"
+                  } ${item.tilt}`}
+                >
+                  <span className="pointer-events-none absolute -top-1.5 left-1/2 h-2.5 w-7 -translate-x-1/2 rotate-1 bg-[#E5DEC9]/90" />
+                  <span className="font-hand-heading text-2xl font-bold leading-none text-[#25221F]">
+                    {item.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Tools */}
+        <div className="space-y-3">
+          <h3
+            data-destructible="true"
+            className="inline-block border-b-2 border-[#2866B2]/60 pb-0.5 font-hand-heading text-2xl font-bold text-[#25221F]"
+          >
+            Tools
+          </h3>
+          <div className="flex flex-wrap gap-3.5 pt-1">
+            {TOOLS.map((item) => {
+              const isActive = selectedName === item.name;
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  data-destructible-card="true"
+                  onMouseEnter={(e) => handleSelect(item, e)}
+                  onClick={(e) => handleSelect(item, e)}
+                  className={`group relative inline-flex min-w-[104px] flex-col items-start rounded-sm border bg-[#FAF6EE] px-4 py-2.5 text-left transition-all duration-200 hover:-translate-y-1 hover:rotate-0 cursor-pointer ${
+                    isActive
+                      ? "border-[#2866B2] ring-1 ring-[#2866B2]/30"
+                      : "border-[#25221F]/35 hover:border-[#2866B2]"
+                  } ${item.tilt}`}
+                >
+                  <span className="pointer-events-none absolute -top-1.5 left-1/2 h-2.5 w-7 -translate-x-1/2 -rotate-1 bg-[#E5DEC9]/90" />
+                  <span className="font-hand-heading text-2xl font-bold leading-none text-[#25221F]">
+                    {item.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );

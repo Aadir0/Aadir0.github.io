@@ -48,7 +48,10 @@ function NotebookCalendarCard({
   );
 
   return (
-    <div className="rounded-sm border border-[#D8D2C7] bg-[#FAF6EE]/90 p-5">
+    <div
+      data-destructible-card="true"
+      className="rounded-sm border border-[#D8D2C7] bg-[#FAF6EE]/90 p-4 sm:p-5"
+    >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-[#D8D2C7] pb-2.5">
         <h3 className="font-hand-heading text-2xl font-bold text-[#25221F]">
           {title}
@@ -180,13 +183,17 @@ export function NotebookContributions({
   return (
     <section
       id="notebook-contributions"
-      className="scroll-mt-20 space-y-7 border-t border-dashed border-[#D8D2C7] py-10 sm:py-14"
+      className="space-y-5 py-4"
     >
       <div className="space-y-1">
         <span className="font-hand-body text-sm tracking-wide text-[#777168]">
           # 04 — activity log
         </span>
-        <h2 className="font-hand-heading text-4xl font-bold text-[#25221F] sm:text-5xl">
+        <h2
+          data-climbable="true"
+          data-destructible="true"
+          className="font-hand-heading text-4xl font-bold text-[#25221F] sm:text-5xl"
+        >
           Contributions &amp; Streaks
         </h2>
       </div>

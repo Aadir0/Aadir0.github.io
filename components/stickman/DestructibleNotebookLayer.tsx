@@ -7,43 +7,50 @@ import React, {
   useRef,
 } from "react";
 
-interface LetterBody {
-  char: string;
+interface PhysicsFragment {
   ownerEl: HTMLElement;
   origX: number;
   origY: number;
+  width: number;
+  height: number;
   x: number;
   y: number;
   vx: number;
   vy: number;
   angle: number;
   angVel: number;
-  font: string;
-  color: string;
   displaced: boolean;
   restoring: boolean;
-  span: HTMLSpanElement | null;
+  node: HTMLElement | null;
+  isCard: boolean;
+  char?: string;
+  font?: string;
+  color?: string;
 }
 
 export interface DestructibleNotebookHandle {
   slashAt: (x: number, y: number, radius: number, dirX: number) => boolean;
   restoreAll: (onComplete?: () => void) => void;
+  clearTargetsCache: () => void;
 }
 
 interface DestructibleNotebookLayerProps {
   active: boolean;
+  onDestroyedChange?: (hasDestroyed: boolean) => void;
 }
 
 export const DestructibleNotebookLayer = forwardRef<
   DestructibleNotebookHandle,
   DestructibleNotebookLayerProps
->(function DestructibleNotebookLayer({ active }, ref) {
+>(function DestructibleNotebookLayer({ active, onDestroyedChange }, ref) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const bodiesRef = useRef<LetterBody[]>([]);
+  const fragmentsRef = useRef<PhysicsFragment[]>([]);
   const hiddenElsRef = useRef<Set<HTMLElement>>(new Set());
   const restoringCallbackRef = useRef<(() => void) | null>(null);
   const restoringRef = useRef(false);
   const rafRef = useRef<number>(0);
+  const onDestroyedRef = useRef(onDestroyedChange);
+  onDestroyedRef.current = onDestroyedChange;
 
   const stopLoop = () => {
     if (rafRef.current) {
@@ -59,19 +66,18 @@ export const DestructibleNotebookLayer = forwardRef<
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
-      const list = bodiesRef.current;
-      const scrollY = window.scrollY;
+      const list = fragmentsRef.current;
       let anyActive = false;
       let anyRestoring = false;
 
       for (let i = 0; i < list.length; i++) {
         const b = list[i];
-        const span = b.span;
-        if (!span) continue;
+        const el = b.node;
+        if (!el) continue;
 
         if (b.restoring) {
           anyActive = true;
-          const blend = 1 - Math.exp(-9.5 * dt);
+          const blend = 1 - Math.exp(-10 * dt);
           b.x += (b.origX - b.x) * blend;
           b.y += (b.origY - b.y) * blend;
           b.angle += (0 - b.angle) * blend;
@@ -88,36 +94,29 @@ export const DestructibleNotebookLayer = forwardRef<
           } else {
             anyRestoring = true;
           }
-          span.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
+          el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
         } else if (b.displaced) {
           anyActive = true;
-          b.vy += 920 * dt;
+          b.vy += 760 * dt;
           b.x += b.vx * dt;
           b.y += b.vy * dt;
           b.angle += b.angVel * dt;
 
-          // Bounce off ruled lines
-          const docBottom = b.y + 20 + scrollY;
-          const lineRemainder = docBottom % 32;
-          if (b.vy > 110 && lineRemainder < 5 && b.y > b.origY + 24) {
-            b.vy = -b.vy * 0.4;
-            b.vx *= 0.74;
-            b.angVel *= 0.65;
-          }
-          const maxBottom = window.innerHeight - 28;
+          const maxBottom = window.innerHeight - Math.min(b.height + 12, 86);
           if (b.y > maxBottom) {
             b.y = maxBottom;
-            b.vy = -Math.abs(b.vy) * 0.36;
-            b.vx *= 0.76;
-            b.angVel *= 0.6;
-            if (Math.abs(b.vy) < 35) {
+            b.vy = -Math.abs(b.vy) * 0.28;
+            b.vx *= 0.7;
+            b.angVel *= 0.52;
+            if (Math.abs(b.vy) < 28) {
               b.vy = 0;
-              b.vx *= 0.86;
+              b.vx *= 0.82;
               b.angVel = 0;
+              if (Math.abs(b.vx) < 4) b.vx = 0;
             }
           }
-          b.x = Math.max(4, Math.min(window.innerWidth - 24, b.x));
-          span.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
+          b.x = Math.max(8, Math.min(window.innerWidth - Math.min(b.width, 140), b.x));
+          el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
         }
       }
 
@@ -128,7 +127,8 @@ export const DestructibleNotebookLayer = forwardRef<
         });
         hiddenElsRef.current.clear();
         if (containerRef.current) containerRef.current.innerHTML = "";
-        bodiesRef.current = [];
+        fragmentsRef.current = [];
+        onDestroyedRef.current?.(false);
         const cb = restoringCallbackRef.current;
         restoringCallbackRef.current = null;
         stopLoop();
@@ -146,20 +146,22 @@ export const DestructibleNotebookLayer = forwardRef<
     rafRef.current = window.requestAnimationFrame(tick);
   };
 
-  const captureVisibleTargets = () => {
+  const captureTargets = () => {
     if (!containerRef.current) return;
-    if (bodiesRef.current.length > 0) return;
+    if (fragmentsRef.current.length > 0) return;
 
-    const maxChars = window.innerWidth < 768 ? 42 : 78;
-    const elements = Array.from(
+    const maxChars = window.innerWidth < 768 ? 55 : 105;
+    const list: PhysicsFragment[] = [];
+
+    // 1. Capture individual letters of [data-destructible="true"]
+    const textEls = Array.from(
       document.querySelectorAll<HTMLElement>('[data-destructible="true"]')
     );
-    const bodies: LetterBody[] = [];
 
-    for (const el of elements) {
+    for (const el of textEls) {
       const rect = el.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > window.innerHeight) continue;
-      if (bodies.length >= maxChars) break;
+      if (list.length >= maxChars) break;
 
       const style = window.getComputedStyle(el);
       const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
@@ -170,7 +172,7 @@ export const DestructibleNotebookLayer = forwardRef<
       while ((node = walker.nextNode())) {
         const text = node.textContent ?? "";
         for (let i = 0; i < text.length; i++) {
-          if (bodies.length >= maxChars) break;
+          if (list.length >= maxChars) break;
           const ch = text[i];
           if (ch.trim() === "") continue;
           const range = document.createRange();
@@ -179,28 +181,59 @@ export const DestructibleNotebookLayer = forwardRef<
           const charRect = range.getBoundingClientRect();
           if (charRect.width === 0 || charRect.height === 0) continue;
 
-          bodies.push({
-            char: ch,
+          list.push({
             ownerEl: el,
             origX: charRect.left,
             origY: charRect.top,
+            width: charRect.width,
+            height: charRect.height,
             x: charRect.left,
             y: charRect.top,
             vx: 0,
             vy: 0,
             angle: 0,
             angVel: 0,
-            font,
-            color,
             displaced: false,
             restoring: false,
-            span: null,
+            node: null,
+            isCard: false,
+            char: ch,
+            font,
+            color,
           });
         }
       }
     }
 
-    bodiesRef.current = bodies;
+    // 2. Capture whole cards [data-destructible-card="true"]
+    const cardEls = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-destructible-card="true"]')
+    );
+    for (const el of cardEls) {
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > window.innerHeight || rect.width === 0) {
+        continue;
+      }
+      list.push({
+        ownerEl: el,
+        origX: rect.left,
+        origY: rect.top,
+        width: rect.width,
+        height: rect.height,
+        x: rect.left,
+        y: rect.top,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        angVel: 0,
+        displaced: false,
+        restoring: false,
+        node: null,
+        isCard: true,
+      });
+    }
+
+    fragmentsRef.current = list;
   };
 
   useEffect(() => {
@@ -210,7 +243,7 @@ export const DestructibleNotebookLayer = forwardRef<
         el.style.opacity = "";
       });
       hiddenElsRef.current.clear();
-      bodiesRef.current = [];
+      fragmentsRef.current = [];
       restoringRef.current = false;
       if (containerRef.current) containerRef.current.innerHTML = "";
     }
@@ -224,90 +257,118 @@ export const DestructibleNotebookLayer = forwardRef<
   }, [active]);
 
   useImperativeHandle(ref, () => ({
+    clearTargetsCache() {
+      // Only clear untouched cached targets when switching sections
+      const hasDisplaced = fragmentsRef.current.some((f) => f.displaced);
+      if (!hasDisplaced) {
+        fragmentsRef.current = [];
+      }
+    },
     slashAt(x: number, y: number, radius: number, dirX: number) {
       if (!active) return false;
-      captureVisibleTargets();
+      captureTargets();
 
       let hitAny = false;
       const newlyBrokenOwners = new Set<HTMLElement>();
 
-      for (const b of bodiesRef.current) {
+      for (const b of fragmentsRef.current) {
         if (b.displaced || b.restoring) continue;
-        const dist = Math.hypot(b.origX + 8 - x, b.origY + 14 - y);
-        if (dist <= radius) {
+        const cx = b.origX + b.width * 0.5;
+        const cy = b.origY + b.height * 0.5;
+        if (Math.hypot(cx - x, cy - y) <= radius + (b.isCard ? 28 : 0)) {
           newlyBrokenOwners.add(b.ownerEl);
         }
       }
 
       if (newlyBrokenOwners.size > 0 && containerRef.current) {
-        // Materialize all captured letters belonging to the struck heading/word
-        for (const b of bodiesRef.current) {
+        for (const b of fragmentsRef.current) {
           if (!newlyBrokenOwners.has(b.ownerEl)) continue;
           if (!hiddenElsRef.current.has(b.ownerEl)) {
             b.ownerEl.style.opacity = "0";
             hiddenElsRef.current.add(b.ownerEl);
           }
-          if (!b.span) {
-            const span = document.createElement("span");
-            span.textContent = b.char;
-            span.style.position = "fixed";
-            span.style.top = "0px";
-            span.style.left = "0px";
-            span.style.font = b.font;
-            span.style.color = b.color;
-            span.style.lineHeight = "1";
-            span.style.willChange = "transform";
-            span.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
-            containerRef.current.appendChild(span);
-            b.span = span;
+
+          if (!b.node) {
+            if (b.isCard) {
+              const clone = b.ownerEl.cloneNode(true) as HTMLElement;
+              clone.style.position = "fixed";
+              clone.style.top = "0px";
+              clone.style.left = "0px";
+              clone.style.width = `${b.width}px`;
+              clone.style.height = `${b.height}px`;
+              clone.style.margin = "0px";
+              clone.style.opacity = "1";
+              clone.style.pointerEvents = "none";
+              clone.style.willChange = "transform";
+              clone.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
+              containerRef.current.appendChild(clone);
+              b.node = clone;
+            } else {
+              const span = document.createElement("span");
+              span.textContent = b.char ?? "";
+              span.style.position = "fixed";
+              span.style.top = "0px";
+              span.style.left = "0px";
+              span.style.font = b.font ?? "";
+              span.style.color = b.color ?? "#25221F";
+              span.style.lineHeight = "1";
+              span.style.willChange = "transform";
+              span.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
+              containerRef.current.appendChild(span);
+              b.node = span;
+            }
           }
 
-          const dist = Math.hypot(b.origX + 8 - x, b.origY + 14 - y);
-          if (dist <= radius * 1.35) {
+          const cx = b.origX + b.width * 0.5;
+          const cy = b.origY + b.height * 0.5;
+          if (Math.hypot(cx - x, cy - y) <= radius * 1.45 + (b.isCard ? 36 : 0)) {
             b.displaced = true;
+            // Controlled, lower bounce so letters & cards stay inside the notebook!
             b.vx =
-              dirX * (150 + Math.random() * 210) + (Math.random() - 0.5) * 110;
-            b.vy = -(170 + Math.random() * 240);
-            b.angVel = (Math.random() - 0.5) * 480;
+              dirX * (85 + Math.random() * 125) + (Math.random() - 0.5) * 70;
+            b.vy = -(65 + Math.random() * 85);
+            b.angVel = (Math.random() - 0.5) * (b.isCard ? 160 : 320);
             hitAny = true;
           }
         }
       }
 
-      // Also scatter remaining intact letters of already-broken words if slashed again
-      for (const b of bodiesRef.current) {
-        if (!b.span || b.displaced || b.restoring) continue;
-        const dist = Math.hypot(b.x + 8 - x, b.y + 14 - y);
-        if (dist <= radius) {
+      // Scatter already-materialized pieces if struck again
+      for (const b of fragmentsRef.current) {
+        if (!b.node || b.displaced || b.restoring) continue;
+        const cx = b.x + b.width * 0.5;
+        const cy = b.y + b.height * 0.5;
+        if (Math.hypot(cx - x, cy - y) <= radius) {
           b.displaced = true;
-          b.vx =
-            dirX * (150 + Math.random() * 210) + (Math.random() - 0.5) * 110;
-          b.vy = -(170 + Math.random() * 240);
-          b.angVel = (Math.random() - 0.5) * 480;
+          b.vx = dirX * (85 + Math.random() * 125) + (Math.random() - 0.5) * 70;
+          b.vy = -(65 + Math.random() * 85);
+          b.angVel = (Math.random() - 0.5) * 260;
           hitAny = true;
         }
       }
 
       if (hitAny) {
+        onDestroyedRef.current?.(true);
         ensureLoopRunning();
       }
       return hitAny;
     },
     restoreAll(onComplete?: () => void) {
-      const anyBroken = bodiesRef.current.some((b) => b.displaced || b.span);
+      const anyBroken = fragmentsRef.current.some((b) => b.displaced || b.node);
       if (!anyBroken) {
         hiddenElsRef.current.forEach((el) => {
           el.style.opacity = "";
         });
         hiddenElsRef.current.clear();
+        onDestroyedRef.current?.(false);
         onComplete?.();
         return;
       }
 
       restoringRef.current = true;
       restoringCallbackRef.current = onComplete ?? null;
-      for (const b of bodiesRef.current) {
-        if (b.displaced || b.span) {
+      for (const b of fragmentsRef.current) {
+        if (b.displaced || b.node) {
           b.restoring = true;
           b.vx = 0;
           b.vy = 0;
