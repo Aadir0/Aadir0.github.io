@@ -82,24 +82,38 @@ export const DestructibleNotebookLayer = forwardRef<
 
         if (b.restoring) {
           anyActive = true;
-          const blend = 1 - Math.exp(-10 * dt);
-          b.x += (b.origX - b.x) * blend;
-          b.y += (b.origY - b.y) * blend;
-          b.angle += (0 - b.angle) * blend;
-          if (
-            Math.abs(b.origX - b.x) < 0.8 &&
-            Math.abs(b.origY - b.y) < 0.8 &&
-            Math.abs(b.angle) < 0.8
-          ) {
-            b.x = b.origX;
-            b.y = b.origY;
-            b.angle = 0;
-            b.displaced = false;
-            b.restoring = false;
+          if (b.kind === "card") {
+            const blend = 1 - Math.exp(-10 * dt);
+            b.angle += (0 - b.angle) * blend;
+            if (Math.abs(b.angle) < 0.5) {
+              b.angle = 0;
+              b.displaced = false;
+              b.restoring = false;
+              b.ownerEl.style.transform = "";
+            } else {
+              anyRestoring = true;
+              b.ownerEl.style.transform = `rotate(${b.angle.toFixed(1)}deg)`;
+            }
           } else {
-            anyRestoring = true;
+            const blend = 1 - Math.exp(-10 * dt);
+            b.x += (b.origX - b.x) * blend;
+            b.y += (b.origY - b.y) * blend;
+            b.angle += (0 - b.angle) * blend;
+            if (
+              Math.abs(b.origX - b.x) < 0.8 &&
+              Math.abs(b.origY - b.y) < 0.8 &&
+              Math.abs(b.angle) < 0.8
+            ) {
+              b.x = b.origX;
+              b.y = b.origY;
+              b.angle = 0;
+              b.displaced = false;
+              b.restoring = false;
+            } else {
+              anyRestoring = true;
+            }
+            el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
           }
-          el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
         } else if (b.displaced) {
           if (b.kind === "card") {
             const blend = 1 - Math.exp(-12 * dt);
@@ -107,7 +121,7 @@ export const DestructibleNotebookLayer = forwardRef<
             if (Math.abs(diff) > 0.3) {
               anyActive = true;
               b.angle += diff * blend;
-              el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg)`;
+              b.ownerEl.style.transform = `rotate(${b.angle.toFixed(1)}deg)`;
             }
           } else {
             if (b.vy !== 0 || b.vx !== 0 || b.y < b.settleY) {
@@ -137,6 +151,9 @@ export const DestructibleNotebookLayer = forwardRef<
 
       if (restoringRef.current && !anyRestoring) {
         restoringRef.current = false;
+        for (const f of fragmentsRef.current) {
+          if (f.kind === "card") f.ownerEl.style.transform = "";
+        }
         hiddenElsRef.current.forEach((el) => {
           el.style.opacity = "";
         });
@@ -319,6 +336,9 @@ export const DestructibleNotebookLayer = forwardRef<
   useEffect(() => {
     if (!active) {
       stopLoop();
+      for (const f of fragmentsRef.current) {
+        if (f.kind === "card") f.ownerEl.style.transform = "";
+      }
       hiddenElsRef.current.forEach((el) => {
         el.style.opacity = "";
       });
@@ -330,6 +350,9 @@ export const DestructibleNotebookLayer = forwardRef<
     }
     return () => {
       stopLoop();
+      for (const f of fragmentsRef.current) {
+        if (f.kind === "card") f.ownerEl.style.transform = "";
+      }
       hiddenElsRef.current.forEach((el) => {
         el.style.opacity = "";
       });
@@ -378,67 +401,49 @@ export const DestructibleNotebookLayer = forwardRef<
 
         for (const b of fragmentsRef.current) {
           if (!newlyBrokenOwners.has(b.ownerEl)) continue;
-          if (!hiddenElsRef.current.has(b.ownerEl)) {
-            b.ownerEl.style.opacity = "0";
-            hiddenElsRef.current.add(b.ownerEl);
-          }
 
-          if (!b.node) {
-            if (b.kind === "card") {
-              const computedDisplay = window.getComputedStyle(b.ownerEl).display;
-              const clone = b.ownerEl.cloneNode(true) as HTMLElement;
-              clone.style.position = "fixed";
-              clone.style.top = "0px";
-              clone.style.left = "0px";
-              clone.style.display = computedDisplay === "inline" ? "inline-block" : computedDisplay;
-              clone.style.boxSizing = "border-box";
-              clone.style.width = `${Math.ceil(b.width)}px`;
-              clone.style.height = `${Math.ceil(b.height)}px`;
-              clone.style.minWidth = "0px";
-              clone.style.minHeight = "0px";
-              clone.style.maxWidth = `${Math.ceil(b.width)}px`;
-              clone.style.maxHeight = `${Math.ceil(b.height)}px`;
-              clone.style.overflow = "hidden";
-              clone.style.margin = "0px";
-              clone.style.opacity = "1";
-              clone.style.pointerEvents = "none";
-              clone.style.contain = "layout style paint";
-              clone.style.backfaceVisibility = "hidden";
-              clone.style.willChange = "transform";
-              clone.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
-              docFrag.appendChild(clone);
-              b.node = clone;
-            } else if (b.kind === "cell") {
-              const tile = document.createElement("div");
-              tile.style.position = "fixed";
-              tile.style.top = "0px";
-              tile.style.left = "0px";
-              tile.style.width = `${b.width}px`;
-              tile.style.height = `${b.height}px`;
-              tile.style.borderRadius = "2px";
-              tile.style.backgroundColor = b.bgColor ?? "#4E9A59";
-              tile.style.border = "1px solid rgba(37,34,31,0.18)";
-              tile.style.contain = "layout style paint";
-              tile.style.backfaceVisibility = "hidden";
-              tile.style.willChange = "transform";
-              tile.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
-              docFrag.appendChild(tile);
-              b.node = tile;
-            } else {
-              const span = document.createElement("span");
-              span.textContent = b.char ?? "";
-              span.style.position = "fixed";
-              span.style.top = "0px";
-              span.style.left = "0px";
-              span.style.font = b.font ?? "";
-              span.style.color = b.color ?? "#25221F";
-              span.style.lineHeight = "1";
-              span.style.contain = "layout style paint";
-              span.style.backfaceVisibility = "hidden";
-              span.style.willChange = "transform";
-              span.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
-              docFrag.appendChild(span);
-              b.node = span;
+          if (b.kind === "card") {
+            // Rotate the real card element directly — zero cloning, zero size/bulge bugs!
+            b.node = b.ownerEl;
+            b.ownerEl.style.willChange = "transform";
+          } else {
+            if (!hiddenElsRef.current.has(b.ownerEl)) {
+              b.ownerEl.style.opacity = "0";
+              hiddenElsRef.current.add(b.ownerEl);
+            }
+            if (!b.node) {
+              if (b.kind === "cell") {
+                const tile = document.createElement("div");
+                tile.style.position = "fixed";
+                tile.style.top = "0px";
+                tile.style.left = "0px";
+                tile.style.width = `${b.width}px`;
+                tile.style.height = `${b.height}px`;
+                tile.style.borderRadius = "2px";
+                tile.style.backgroundColor = b.bgColor ?? "#4E9A59";
+                tile.style.border = "1px solid rgba(37,34,31,0.18)";
+                tile.style.contain = "layout style paint";
+                tile.style.backfaceVisibility = "hidden";
+                tile.style.willChange = "transform";
+                tile.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
+                docFrag.appendChild(tile);
+                b.node = tile;
+              } else {
+                const span = document.createElement("span");
+                span.textContent = b.char ?? "";
+                span.style.position = "fixed";
+                span.style.top = "0px";
+                span.style.left = "0px";
+                span.style.font = b.font ?? "";
+                span.style.color = b.color ?? "#25221F";
+                span.style.lineHeight = "1";
+                span.style.contain = "layout style paint";
+                span.style.backfaceVisibility = "hidden";
+                span.style.willChange = "transform";
+                span.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
+                docFrag.appendChild(span);
+                b.node = span;
+              }
             }
           }
 
