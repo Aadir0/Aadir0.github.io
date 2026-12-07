@@ -384,6 +384,74 @@ html[data-modern-cursor="true"] * {
     linear-gradient(to bottom, transparent 31px, #3C3B38 31px, #3C3B38 32px);
   background-size: 100% 32px;
   background-attachment: scroll;
+  color: #E8E4DC;
+}
+
+.ruled-paper-dark h1,
+.ruled-paper-dark h2,
+.ruled-paper-dark h3,
+.ruled-paper-dark h4,
+.ruled-paper-dark p,
+.ruled-paper-dark li,
+.ruled-paper-dark ul,
+.ruled-paper-dark span:not([class*="bg-"]),
+.ruled-paper-dark button {
+  color: #E8E4DC;
+}
+
+.ruled-paper-dark .text-\[\#777168\] {
+  color: #B0ABA2 !important;
+}
+
+.ruled-paper-dark article,
+.ruled-paper-dark [data-destructible-card="true"],
+.ruled-paper-dark [class*="bg-\[\#FAF6EE\]"],
+.ruled-paper-dark [class*="bg-\[\#F3EFE6\]"] {
+  background-color: rgba(53, 53, 51, 0.92) !important;
+  border-color: rgba(232, 228, 220, 0.22) !important;
+  color: #E8E4DC !important;
+}
+
+.ruled-paper-dark [class*="border-\[\#D8D2C7\]"],
+.ruled-paper-dark [class*="border-\[\#25221F\]"] {
+  border-color: rgba(232, 228, 220, 0.24) !important;
+}
+
+.ruled-paper-dark header {
+  background-color: rgba(43, 43, 42, 0.92) !important;
+  border-color: #3C3B38 !important;
+}
+
+.ruled-paper-dark header button {
+  color: #B0ABA2 !important;
+}
+
+.ruled-paper-dark header button:hover,
+.ruled-paper-dark header button[class*="text-\[\#25221F\]"] {
+  color: #E8E4DC !important;
+}
+
+.ruled-paper-dark a[class*="bg-\[\#25221F\]"] {
+  background-color: #E8E4DC !important;
+  color: #25221F !important;
+  border-color: #E8E4DC !important;
+}
+
+.ruled-paper-dark a[class*="bg-\[\#25221F\]"] span {
+  color: #25221F !important;
+}
+
+.ruled-paper-dark svg[aria-label*="notebook sketch"] g {
+  stroke: #E8E4DC;
+}
+
+.ruled-paper-dark svg[aria-label*="notebook sketch"] circle[fill="#25221F"] {
+  fill: #E8E4DC;
+}
+
+.ruled-paper-dark svg[aria-label*="notebook sketch"] rect[fill="#F3EFE6"],
+.ruled-paper-dark svg[aria-label*="notebook sketch"] circle[fill="#F3EFE6"] {
+  fill: #2B2B2A;
 }
 
 .font-hand-heading {

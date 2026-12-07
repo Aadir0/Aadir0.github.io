@@ -198,7 +198,7 @@ export function StickmanMode({
       ref={rootRef}
       className={`stickman-mode-root relative flex min-h-screen flex-col overflow-x-hidden transition-colors duration-200 ${
         darkPaper
-          ? "ruled-paper-dark text-[#E8E4DC] [&_h1]:!text-[#E8E4DC] [&_h2]:!text-[#E8E4DC] [&_h3]:!text-[#E8E4DC] [&_p]:!text-[#D6D1C8] [&_header]:!bg-[#2B2B2A]/90 [&_header]:!border-[#3C3B38]"
+          ? "ruled-paper-dark text-[#E8E4DC]"
           : "ruled-paper-bg text-[#25221F]"
       } ${hideCursorForDuel ? "cursor-none" : ""}`}
     >
