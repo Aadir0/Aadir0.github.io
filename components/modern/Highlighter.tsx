@@ -25,7 +25,7 @@ export function Highlighter({
           initial={shouldReduceMotion ? { scaleX: 1 } : { scaleX: 0 }}
           animate={{ scaleX: 1 }}
           transition={{ duration: 0.68, delay, ease: [0.16, 1, 0.3, 1] }}
-          className="absolute bottom-0 left-0 right-0 h-[1.5px] origin-left bg-white/75"
+          className="absolute bottom-0 left-0 right-0 h-[1.5px] origin-left bg-[var(--accent-sage)]/80"
         />
       </span>
     );
@@ -38,7 +38,7 @@ export function Highlighter({
         initial={shouldReduceMotion ? { scaleX: 1 } : { scaleX: 0 }}
         animate={{ scaleX: 1 }}
         transition={{ duration: 0.72, delay, ease: [0.16, 1, 0.3, 1] }}
-        className="absolute inset-0 origin-left rounded-[3px] bg-white/[0.14]"
+        className="absolute inset-0 origin-left rounded-[3px] bg-[var(--accent-sage)]/20"
       />
       <span className="relative z-10 font-medium">{children}</span>
     </span>

@@ -2,27 +2,22 @@
 
 import React, { useEffect, useRef } from "react";
 
-interface WarpParticle {
+interface StarParticle {
   x: number;
   y: number;
   z: number;
   color: string;
-  sizeFactor: number;
+  size: number;
+  pulsePhase: number;
+  pulseSpeed: number;
 }
 
-// Mirrors React Bits Particles preset="warp":
-// particleCount=800, glow=0.6, twinkle=0, particleColors=ffffff,bcd4ff,ffffff,
-// particleBaseSize=45, particleSpread=8.5, particleHoverFactor=0.7,
-// drift=forward, driftSpeed=0.3
-const WARP_COLORS = ["#ffffff", "#bcd4ff", "#ffffff"];
-const PARTICLE_COUNT = 800;
-const DRIFT_SPEED = 0.16;
-const GLOW = 0.6;
-const BASE_SIZE = 45;
-const SPREAD_SCALE = 8.5 / 10;
-const HOVER_FACTOR = 0.7;
-const Z_MAX = 1200;
-const Z_MIN = 12;
+const STAR_COUNT = 300;
+const DRIFT_SPEED = 0.06;
+const Z_MAX = 800;
+const Z_MIN = 10;
+
+const STAR_COLORS = ["#a4b58a", "#d6a66c", "#ffffff", "#f0efe8"];
 
 export function ParticlesBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -45,14 +40,16 @@ export function ParticlesBackground() {
     const pointer = { nx: 0, ny: 0, tnx: 0, tny: 0 };
 
     const count =
-      window.innerWidth < 768 ? Math.floor(PARTICLE_COUNT * 0.55) : PARTICLE_COUNT;
+      window.innerWidth < 768 ? Math.floor(STAR_COUNT * 0.5) : STAR_COUNT;
 
-    const particles: WarpParticle[] = Array.from({ length: count }, (_, i) => ({
-      x: (Math.random() - 0.5) * 2400 * SPREAD_SCALE,
-      y: (Math.random() - 0.5) * 1600 * SPREAD_SCALE,
+    const stars: StarParticle[] = Array.from({ length: count }, () => ({
+      x: (Math.random() - 0.5) * 2000,
+      y: (Math.random() - 0.5) * 1400,
       z: Math.random() * (Z_MAX - Z_MIN) + Z_MIN,
-      color: WARP_COLORS[i % WARP_COLORS.length],
-      sizeFactor: 0.55 + Math.random() * 0.9,
+      color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)],
+      size: 0.5 + Math.random() * 1.5,
+      pulsePhase: Math.random() * Math.PI * 2,
+      pulseSpeed: 0.3 + Math.random() * 0.8,
     }));
 
     const renderFrame = (dt: number) => {
@@ -60,25 +57,29 @@ export function ParticlesBackground() {
 
       const cx = width * 0.5;
       const cy = height * 0.5;
-      const focal = Math.max(width, height) * 0.55;
+      const focal = Math.max(width, height) * 0.6;
 
-      // Subtle camera parallax toward pointer (particleHoverFactor=0.7)
-      pointer.nx += (pointer.tnx - pointer.nx) * 0.05;
-      pointer.ny += (pointer.tny - pointer.ny) * 0.05;
-      const camOffsetX = pointer.nx * 45 * HOVER_FACTOR;
-      const camOffsetY = pointer.ny * 35 * HOVER_FACTOR;
+      pointer.nx += (pointer.tnx - pointer.nx) * 0.04;
+      pointer.ny += (pointer.tny - pointer.ny) * 0.04;
+      const camOffsetX = pointer.nx * 50;
+      const camOffsetY = pointer.ny * 40;
 
-      const zStep = DRIFT_SPEED * 140 * dt;
+      const zStep = DRIFT_SPEED * 80 * dt;
 
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
+      stars.sort((a, b) => b.z - a.z);
+
+      for (let i = 0; i < stars.length; i++) {
+        const p = stars[i];
 
         if (dt > 0) {
           p.z -= zStep;
+          p.pulsePhase += p.pulseSpeed * dt;
+
           if (p.z <= Z_MIN) {
-            p.x = (Math.random() - 0.5) * 2400 * SPREAD_SCALE;
-            p.y = (Math.random() - 0.5) * 1600 * SPREAD_SCALE;
+            p.x = (Math.random() - 0.5) * 2000;
+            p.y = (Math.random() - 0.5) * 1400;
             p.z = Z_MAX;
+            p.color = STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)];
           }
         }
 
@@ -91,26 +92,23 @@ export function ParticlesBackground() {
         }
 
         const depthRatio = 1 - p.z / Z_MAX;
-        const radius = Math.max(
-          0.35,
-          (BASE_SIZE / 45) * perspective * 1.15 * p.sizeFactor
-        );
-        const alpha = Math.min(0.82, depthRatio * 0.85);
-
-        // Subtle outer glow on closer particles (glow=0.6, twinkle=0)
-        if (radius > 1.25) {
-          ctx.globalAlpha = alpha * 0.22 * GLOW;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(sx, sy, radius * 2.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        const pulseScale = 1 + Math.sin(p.pulsePhase) * 0.1;
+        const radius = Math.max(0.3, p.size * perspective * 1.5 * pulseScale);
+        const alpha = Math.min(0.5, depthRatio * 0.4 + 0.05);
 
         ctx.globalAlpha = alpha;
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(sx, sy, Math.min(radius, 2.6), 0, Math.PI * 2);
+        ctx.arc(sx, sy, Math.min(radius, 2), 0, Math.PI * 2);
         ctx.fill();
+
+        if (radius > 1.2) {
+          ctx.globalAlpha = alpha * 0.3;
+          ctx.beginPath();
+          ctx.arc(sx, sy, radius * 2, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        }
       }
 
       ctx.globalAlpha = 1;

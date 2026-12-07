@@ -1,0 +1,36 @@
+{
+  "name": "Aaditya Raj Singh — Game Developer Portfolio",
+  "short_name": "Aadi Portfolio",
+  "description": "Computer Science student & Indie Game Developer crafting worlds in Unity and C#",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d0f0c",
+  "theme_color": "#141812",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["portfolio", "developer", "games"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "View Projects",
+      "short_name": "Projects",
+      "description": "View my game development projects",
+      "url": "/?section=projects",
+      "icons": [{ "src": "/favicon.svg", "sizes": "32x32" }]
+    },
+    {
+      "name": "Contact Me",
+      "short_name": "Contact",
+      "description": "Get in touch",
+      "url": "/?section=contact",
+      "icons": [{ "src": "/favicon.svg", "sizes": "32x32" }]
+    }
+  ]
+}

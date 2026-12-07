@@ -56,9 +56,9 @@ export function FileStructureSidebar({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
+            transition={{ duration: 0.25 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/50 backdrop-blur-md"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
           />
 
           {/* Staggered White (#FFFFFF) wipe pre-layers inspired by React Bits StaggeredMenu */}
@@ -70,10 +70,10 @@ export function FileStructureSidebar({
                 animate={{ x: 0 }}
                 exit={{ x: "100%" }}
                 transition={{
-                  duration: 0.56,
+                  duration: 0.55,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className="pointer-events-none fixed inset-y-0 right-0 z-10 w-full max-w-md bg-white/95"
+                className="pointer-events-none fixed inset-y-0 right-0 z-10 w-full max-w-md bg-gradient-to-r from-white/95 via-white/90 to-white/85"
               />
               <motion.div
                 aria-hidden="true"
@@ -82,10 +82,10 @@ export function FileStructureSidebar({
                 exit={{ x: "100%" }}
                 transition={{
                   duration: 0.6,
-                  delay: 0.07,
+                  delay: 0.08,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className="pointer-events-none fixed inset-y-0 right-0 z-20 w-full max-w-md bg-neutral-200/80"
+                className="pointer-events-none fixed inset-y-0 right-0 z-20 w-full max-w-md bg-gradient-to-r from-[var(--accent-sage)]/15 via-transparent to-[var(--accent-amber)]/10"
               />
             </>
           )}
@@ -99,12 +99,12 @@ export function FileStructureSidebar({
               shouldReduceMotion
                 ? { duration: 0.15 }
                 : {
-                    duration: 0.64,
+                    duration: 0.65,
                     delay: 0.12,
                     ease: [0.16, 1, 0.3, 1],
                   }
             }
-            className="relative z-30 flex h-full w-full max-w-md flex-col border-l border-white/15 bg-black p-6 text-white shadow-2xl sm:p-8"
+            className="relative z-30 flex h-full w-full max-w-md flex-col border-l border-white/15 bg-black p-6 text-white shadow-[0_0_80px_-20px_rgba(0,0,0,0.8)] sm:p-8"
           >
             {/* Sidebar Header */}
             <div className="mb-6 flex items-start justify-between gap-4 border-b border-white/12 pb-4">
@@ -121,7 +121,7 @@ export function FileStructureSidebar({
                 type="button"
                 onClick={onClose}
                 aria-label="Close file structure sidebar"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/15 bg-black text-neutral-300 transition-colors hover:border-white/50 hover:text-white cursor-pointer"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/15 bg-black/50 text-neutral-300 transition-all duration-200 hover:border-white/50 hover:text-white hover:bg-white/[0.05] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -130,7 +130,7 @@ export function FileStructureSidebar({
             {/* Scrollable Inside Sidebar (background wheel is locked while open) */}
             <div className="flex-1 overflow-y-auto pr-1">
               {loading ? (
-                <div className="space-y-3 rounded-lg border border-white/10 p-4">
+                <div className="space-y-3 rounded-lg border border-white/10 bg-black/50 p-4">
                   <Skeleton className="h-4 w-36" />
                   <div className="space-y-2 pl-4">
                     <Skeleton className="h-3.5 w-28" />
@@ -146,7 +146,7 @@ export function FileStructureSidebar({
                   </div>
                 </div>
               ) : error && nodes.length === 0 ? (
-                <div className="rounded-lg border border-white/10 p-4 font-mono text-xs text-neutral-400">
+                <div className="rounded-lg border border-white/10 bg-black/50 p-4 font-mono text-xs text-neutral-400">
                   Unable to load repository tree right now.
                 </div>
               ) : (
@@ -161,7 +161,7 @@ export function FileStructureSidebar({
                   href={githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-white/20 bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-neutral-200"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-white/20 bg-white px-4 py-2.5 text-sm font-medium text-black transition-all duration-200 hover:bg-neutral-200 hover:shadow-[0_0_24px_rgba(255,255,255,0.3)]"
                 >
                   <span>Open Repository on GitHub</span>
                   <ArrowUpRight className="h-4 w-4" />

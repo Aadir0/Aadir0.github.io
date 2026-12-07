@@ -5,135 +5,22 @@ import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { GitHubIcon } from "@/components/ui/BrandIcons";
 import { Skeleton } from "@/components/modern/Skeleton";
+import {
+  buildHeatmapColumns,
+  fetchGitHubContributions,
+  fetchLeetCodeContributions,
+  formatDateLabel,
+  type HeatmapDay,
+} from "@/lib/contributions";
 
-interface HeatmapDay {
-  date: string;
-  count: number;
-  level: 0 | 1 | 2 | 3 | 4;
-}
-
-interface GitHubApiResponse {
-  total: {
-    lastYear?: number;
-    [year: string]: number | undefined;
-  };
-  contributions: HeatmapDay[];
-}
-
-interface LeetCodeCalendarResponse {
-  totalActiveDays?: number;
-  streak?: number;
-  submissionCalendar?: string | Record<string, number>;
-}
-
+// Enhanced color palette matching the site theme
 const GREEN_LEVELS: Record<0 | 1 | 2 | 3 | 4, string> = {
-  0: "#141414",
-  1: "#1b3a24",
-  2: "#265c34",
-  3: "#35874a",
-  4: "#4cc36b",
+  0: "#0d0f0c",
+  1: "#1a3a24",
+  2: "#2a5c34",
+  3: "#3d874a",
+  4: "#54c36b",
 };
-
-const MONTH_NAMES = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-function formatDateLabel(isoDate: string): string {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  return dt.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-function buildHeatmapColumns(days: HeatmapDay[]) {
-  if (!days.length) {
-    return {
-      weeks: [] as Array<Array<HeatmapDay | null>>,
-      monthLabels: [] as Array<{ label: string; colIndex: number }>,
-    };
-  }
-
-  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
-  const firstDate = new Date(`${sorted[0].date}T00:00:00Z`);
-  const leadingEmpty = firstDate.getUTCDay();
-  const padded: Array<HeatmapDay | null> = [
-    ...Array(leadingEmpty).fill(null),
-    ...sorted,
-  ];
-
-  const weeks: Array<Array<HeatmapDay | null>> = [];
-  for (let i = 0; i < padded.length; i += 7) {
-    const slice = padded.slice(i, i + 7);
-    while (slice.length < 7) slice.push(null);
-    weeks.push(slice);
-  }
-
-  const monthLabels: Array<{ label: string; colIndex: number }> = [];
-  let lastMonth = -1;
-  weeks.forEach((col, colIdx) => {
-    const firstReal = col.find((d) => d !== null);
-    if (!firstReal) return;
-    const mIdx = Number(firstReal.date.split("-")[1]) - 1;
-    if (mIdx !== lastMonth) {
-      monthLabels.push({ label: MONTH_NAMES[mIdx], colIndex: colIdx });
-      lastMonth = mIdx;
-    }
-  });
-
-  return { weeks, monthLabels };
-}
-
-function mapLeetCodeCalendarToDays(
-  calendarRaw: string | Record<string, number>
-): HeatmapDay[] {
-  const parsed: Record<string, number> =
-    typeof calendarRaw === "string" ? JSON.parse(calendarRaw) : calendarRaw;
-
-  const countsByIso = new Map<string, number>();
-  for (const [tsStr, count] of Object.entries(parsed)) {
-    const tsMs = Number(tsStr) * 1000;
-    if (!Number.isFinite(tsMs)) continue;
-    const iso = new Date(tsMs).toISOString().slice(0, 10);
-    countsByIso.set(iso, (countsByIso.get(iso) ?? 0) + Number(count || 0));
-  }
-
-  const today = new Date();
-  const endUtc = Date.UTC(
-    today.getUTCFullYear(),
-    today.getUTCMonth(),
-    today.getUTCDate()
-  );
-
-  const days: HeatmapDay[] = [];
-  for (let offset = 364; offset >= 0; offset--) {
-    const d = new Date(endUtc - offset * 86400000);
-    const iso = d.toISOString().slice(0, 10);
-    const count = countsByIso.get(iso) ?? 0;
-    let level: 0 | 1 | 2 | 3 | 4 = 0;
-    if (count >= 7) level = 4;
-    else if (count >= 4) level = 3;
-    else if (count >= 2) level = 2;
-    else if (count >= 1) level = 1;
-    days.push({ date: iso, count, level });
-  }
-
-  return days;
-}
 
 function HeatmapPanel({
   platform,
@@ -169,15 +56,19 @@ function HeatmapPanel({
 
   return (
     <motion.div
-      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay, ease: [0.16, 1, 0.3, 1] }}
-      className="rounded-xl border border-white/10 bg-black/75 p-5 sm:p-6"
+      transition={{ duration: 0.35, delay, ease: [0.16, 1, 0.3, 1] }}
+      className="rounded-xl border border-white/10 bg-black/50 p-5 sm:p-6 transition-all duration-300 hover:border-white/20"
     >
       {/* Header */}
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div className="flex items-center gap-2.5">
-          <span className="text-neutral-300">{icon}</span>
+          <span
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/[0.04]"
+          >
+            {icon}
+          </span>
           <h3 className="text-base font-semibold text-white">{platform}</h3>
         </div>
 
@@ -198,7 +89,7 @@ function HeatmapPanel({
           {loading ? (
             <Skeleton className="h-3.5 w-44" />
           ) : error ? (
-            <span>Data unavailable</span>
+            <span className="text-neutral-500">Data unavailable</span>
           ) : (
             <span>{summaryText}</span>
           )}
@@ -206,7 +97,8 @@ function HeatmapPanel({
 
         <div className="min-h-[18px] font-mono text-[11px] text-neutral-300">
           {hovered ? (
-            <span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-flex h-2 w-2 rounded-[2px]" style={{ backgroundColor: GREEN_LEVELS[hovered.level] }} />
               {hovered.count} {unitLabel}
               {hovered.count === 1 ? "" : "s"} on{" "}
               {formatDateLabel(hovered.date)}
@@ -219,7 +111,7 @@ function HeatmapPanel({
 
       {/* Calendar */}
       {loading ? (
-        <div className="space-y-2.5 rounded-lg border border-white/10 p-3.5">
+        <div className="space-y-2.5 rounded-lg border border-white/10 bg-black/30 p-3.5">
           <div className="flex gap-2">
             <Skeleton className="h-2.5 w-8" />
             <Skeleton className="h-2.5 w-8" />
@@ -233,13 +125,13 @@ function HeatmapPanel({
           </div>
         </div>
       ) : error || weeks.length === 0 ? (
-        <div className="flex h-28 flex-col items-center justify-center gap-2 rounded-lg border border-white/10 p-4 text-center">
+        <div className="flex h-28 flex-col items-center justify-center gap-2 rounded-lg border border-white/10 bg-black/30 p-4 text-center">
           <p className="font-mono text-xs text-neutral-400">{fallbackText}</p>
           <a
             href={profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-mono text-xs text-white underline underline-offset-4"
+            className="inline-flex items-center gap-1 font-mono text-xs text-white underline underline-offset-4 hover:text-[var(--accent-sage)] transition-colors"
           >
             Open {platform} Profile <ArrowUpRight className="h-3 w-3" />
           </a>
@@ -252,7 +144,7 @@ function HeatmapPanel({
               {weeks.map((_, colIdx) => {
                 const month = monthLabels.find((m) => m.colIndex === colIdx);
                 return (
-                  <div key={colIdx} className="w-[12px] shrink-0">
+                  <div key={colIdx} className="w-[11px] shrink-0">
                     {month ? month.label : ""}
                   </div>
                 );
@@ -291,11 +183,17 @@ function HeatmapPanel({
                           onFocus={() => setHovered(day)}
                           onMouseLeave={() => setHovered(null)}
                           aria-label={`${day.count} ${unitLabel}s on ${formatDateLabel(day.date)}`}
-                          className="h-[10px] w-[10px] rounded-[2px] border border-white/[0.06] transition-transform duration-100 hover:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                          className="h-[10px] w-[10px] rounded-[2px] border border-white/[0.06] transition-all duration-100 hover:scale-125 hover:border-white/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white relative"
                           style={{
                             backgroundColor: GREEN_LEVELS[day.level],
                           }}
-                        />
+                        >
+                          {day.level > 0 && (
+                            <span
+                              className="absolute inset-0 bg-white/5 opacity-0 hover:opacity-100 transition-opacity"
+                            />
+                          )}
+                        </button>
                       );
                     })}
                   </div>
@@ -314,7 +212,7 @@ function HeatmapPanel({
           {([0, 1, 2, 3, 4] as const).map((lvl) => (
             <span
               key={lvl}
-              className="h-[10px] w-[10px] rounded-[2px] border border-white/10"
+              className="h-[10px] w-[10px] rounded-[2px] border border-white/10 transition-transform hover:scale-125"
               style={{ backgroundColor: GREEN_LEVELS[lvl] }}
             />
           ))}
@@ -340,67 +238,32 @@ export function ContributionsSection() {
   useEffect(() => {
     let active = true;
 
-    async function fetchGitHub() {
-      try {
-        const res = await fetch(
-          "https://github-contributions-api.jogruber.de/v4/Aadir0?y=last"
-        );
-        if (!res.ok) throw new Error("GitHub fetch failed");
-        const json: GitHubApiResponse = await res.json();
+    fetchGitHubContributions()
+      .then((data) => {
         if (!active) return;
-        const list = json.contributions ?? [];
-        setGhDays(list);
-        setGhTotal(
-          json.total?.lastYear ?? list.reduce((acc, d) => acc + d.count, 0)
-        );
+        setGhDays(data.days);
+        setGhTotal(data.total);
         setGhLoading(false);
-      } catch {
+      })
+      .catch(() => {
         if (!active) return;
         setGhError(true);
         setGhLoading(false);
-      }
-    }
+      });
 
-    async function fetchLeetCode() {
-      try {
-        let json: LeetCodeCalendarResponse | null = null;
-        try {
-          const res1 = await fetch(
-            "https://alfa-leetcode-api.onrender.com/cholebhature_hehe/calendar"
-          );
-          if (res1.ok) json = await res1.json();
-        } catch {
-          // Try secondary endpoint below
-        }
-
-        if (!json?.submissionCalendar) {
-          const res2 = await fetch(
-            "https://leetcode-api-faisalshohag.vercel.app/cholebhature_hehe"
-          );
-          if (!res2.ok) throw new Error("LeetCode fetch failed");
-          json = await res2.json();
-        }
-
-        if (!active || !json?.submissionCalendar) {
-          throw new Error("Empty LeetCode calendar");
-        }
-
-        const mapped = mapLeetCodeCalendarToDays(json.submissionCalendar);
-        setLcDays(mapped);
-        setLcActiveDays(
-          json.totalActiveDays ?? mapped.filter((d) => d.count > 0).length
-        );
-        setLcStreak(json.streak ?? 0);
+    fetchLeetCodeContributions()
+      .then((data) => {
+        if (!active) return;
+        setLcDays(data.days);
+        setLcActiveDays(data.activeDays);
+        setLcStreak(data.streak);
         setLcLoading(false);
-      } catch {
+      })
+      .catch(() => {
         if (!active) return;
         setLcError(true);
         setLcLoading(false);
-      }
-    }
-
-    fetchGitHub();
-    fetchLeetCode();
+      });
 
     return () => {
       active = false;
@@ -417,7 +280,6 @@ export function ContributionsSection() {
         Activity
       </h2>
 
-      {/* GitHub UP, LeetCode DOWN */}
       <div className="flex flex-col gap-5">
         <HeatmapPanel
           platform="GitHub Contributions"
@@ -434,7 +296,7 @@ export function ContributionsSection() {
         />
 
         <HeatmapPanel
-          platform="LeetCode Contributions"
+          platform="LeetCode Activity"
           profileUrl="https://leetcode.com/u/cholebhature_hehe/"
           handle="cholebhature_hehe"
           loading={lcLoading}

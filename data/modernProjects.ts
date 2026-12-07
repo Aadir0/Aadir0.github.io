@@ -238,53 +238,6 @@ export const MODERN_GAMES: ModernProjectEntry[] = [
 
 export const MODERN_PROJECTS: ModernProjectEntry[] = [
   {
-    id: "snowhush",
-    title: "Snowhush",
-    branch: "projects",
-    descriptionParts: [
-      { text: "A cozy desktop weather experience featuring " },
-      { text: "snow, autumn leaves, rain, or cherry blossoms", highlight: true },
-      { text: " that " },
-      { text: "settle on windows and react under your cursor", highlight: true },
-      { text: "." },
-    ],
-    technologies: ["Rust", "Swift", "Desktop"],
-    githubUrl: "https://github.com/Aadir0/Snowhush",
-    repoSlug: "Snowhush",
-    fileTree: [
-      {
-        name: "Snowhush",
-        type: "folder",
-        children: [
-          {
-            name: "core",
-            type: "folder",
-            children: [
-              { name: "src", type: "folder" },
-              { name: "Cargo.toml", type: "file" },
-            ],
-          },
-          {
-            name: "Sources",
-            type: "folder",
-            children: [{ name: "Snowhush", type: "folder" }],
-          },
-          {
-            name: "Resources",
-            type: "folder",
-            children: [
-              { name: "AppIcon.icns", type: "file" },
-              { name: "Info.plist", type: "file" },
-            ],
-          },
-          { name: "Package.swift", type: "file" },
-          { name: "build.sh", type: "file" },
-          { name: "README.md", type: "file" },
-        ],
-      },
-    ],
-  },
-  {
     id: "chase-engine",
     title: "Chase Engine",
     branch: "projects",

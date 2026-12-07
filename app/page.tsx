@@ -1,6 +1,6 @@
 import React from "react";
-import { ModernPortfolio } from "@/components/modern/ModernPortfolio";
+import { PortfolioShell } from "@/components/PortfolioShell";
 
 export default function HomePage() {
-  return <ModernPortfolio />;
+  return <PortfolioShell />;
 }

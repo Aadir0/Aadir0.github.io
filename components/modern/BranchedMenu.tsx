@@ -56,17 +56,17 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
   onSelect,
   onToggle,
   color = "#ffffff",
-  accentColor = "#ffffff",
-  lineColor = "#2e2e2e",
+  accentColor = "#a4b58a",
+  lineColor = "#2a2f26",
   width = 270,
-  rowHeight = 36,
+  rowHeight = 38,
   indent = 38,
   trunk = 14,
   radius = 10,
   lineWidth = 1.5,
   fontSize = 14,
-  drawDuration = 380,
-  foldDuration = 280,
+  drawDuration = 400,
+  foldDuration = 300,
   className = "",
 }) => {
   const [open, setOpen] = useState<Set<number>>(() => toSet(defaultOpen));
@@ -150,9 +150,7 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
     <nav
       ref={navRef}
       aria-label="Projects directory"
-      className={`relative flex w-fit max-w-[min(var(--bm-w),100%)] flex-col pl-3.5 leading-[1.2] [color:var(--bm-ink)] [font-family:inherit] [font-size:var(--bm-font)] before:absolute before:top-2 before:bottom-0 before:left-0 before:w-0.5 before:rounded-[1px] before:[background:linear-gradient(to_bottom,var(--bm-line)_0%,var(--bm-line)_55%,transparent_100%)] before:content-['']${
-        className ? ` ${className}` : ""
-      }`}
+      className={`relative flex w-fit max-w-[min(var(--bm-w),100%)] flex-col pl-3.5 leading-[1.2] [color:var(--bm-ink)] [font-family:inherit] [font-size:var(--bm-font)] before:absolute before:top-2 before:bottom-0 before:left-0 before:w-0.5 before:rounded-[1px] before:[background:linear-gradient(to_bottom,var(--bm-line)_0%,var(--bm-line)_55%,transparent_100%)] before:content-['']${className ? ` ${className}` : ""}`}
       style={
         {
           "--bm-w": `${width}px`,
@@ -192,13 +190,21 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
                 heads.current[i] = el;
               }}
               type="button"
-              className="m-0 block cursor-pointer border-0 bg-transparent py-[9px] text-left font-medium outline-none [color:var(--bm-muted)] [font-family:inherit] [font-size:calc(var(--bm-font)+1px)] [-webkit-tap-highlight-color:transparent] [transition:color_200ms_ease] group-data-[open]/section:[color:var(--bm-ink)] data-[active]:[color:var(--bm-ink)] hover:[color:var(--bm-ink)]"
+              className="m-0 block cursor-pointer border-0 bg-transparent py-[9px] text-left font-medium outline-none [color:var(--bm-muted)] [font-family:inherit] [font-size:calc(var(--bm-font)+1px)] [-webkit-tap-highlight-color:transparent] [transition:color_200ms_ease] group-data-[open]/section:[color:var(--bm-ink)] data-[active]:[color:var(--bm-ink)] hover:[color:var(--bm-ink)] relative pl-1"
               aria-expanded={kids ? isOpen : undefined}
               aria-current={leafActive ? "true" : undefined}
               data-active={leafActive ? "" : undefined}
               onClick={() => (kids ? toggle(i) : select(leafValue, item))}
             >
               {item.label}
+              {kids && (
+                <span
+                  className="absolute right-2 top-1/2 -translate-y-1/2 transition-transform duration-200 group-data-[open]/section:rotate-90"
+                  style={{ color: "var(--bm-muted)" }}
+                >
+                  ▸
+                </span>
+              )}
             </button>
 
             {kids ? (
@@ -243,7 +249,7 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
                       <button
                         key={kid.value}
                         type="button"
-                        className="m-0 box-border flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent py-0 pr-0 text-left outline-none [height:var(--bm-row)] [padding-left:var(--bm-indent)] [color:var(--bm-muted)] [font-family:inherit] [-webkit-tap-highlight-color:transparent] [transition:color_200ms_ease] hover:[color:var(--bm-ink)] data-[active]:font-medium data-[active]:[color:var(--bm-accent)]"
+                        className="m-0 box-border flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent py-0 pr-0 text-left outline-none [height:var(--bm-row)] [padding-left:var(--bm-indent)] [color:var(--bm-muted)] [font-family:inherit] [-webkit-tap-highlight-color:transparent] [transition:color_200ms_ease,background_200ms_ease] hover:[color:var(--bm-ink)] hover:bg-white/[0.03] data-[active]:font-medium data-[active]:[color:var(--bm-accent)] data-[active]:bg-white/[0.05] rounded-r-md"
                         aria-current={
                           kid.value === active ? "true" : undefined
                         }
@@ -253,7 +259,7 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
                       >
                         {kid.icon ? (
                           <span
-                            className="inline-flex flex-none"
+                            className="inline-flex flex-none text-[var(--bm-accent)]"
                             aria-hidden="true"
                           >
                             {kid.icon}
